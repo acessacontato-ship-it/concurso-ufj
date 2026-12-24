@@ -140,7 +140,12 @@ body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
 #espera .acts{margin-top:16px}
 
 @media(max-width:860px){
-.entrada{grid-template-columns:minmax(0,1fr);gap:28px;padding:22px 0 48px}
+/* no celular a explicação vem antes: título, como acessar com a cena, passos e só então o login */
+#t-login:not([hidden]){display:flex;flex-direction:column}
+.entrada{display:contents}
+.titulo{padding-top:18px}
+#t-login>h2{order:1;margin:22px 0 0}
+#demo-palco{order:2}.passos{order:3}.cartao{order:4}.pe{order:5}
 .entrada .lead{margin-top:12px;max-width:36ch}
 .cartao{width:100%;max-width:460px}
 .fundo svg{--w:1080px;width:var(--w);top:210px;left:0;margin-left:calc(62vw - .7*var(--w))}
@@ -307,10 +312,12 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 }
 @media(max-width:1060px) and (min-width:861px){.entrada{grid-template-columns:minmax(0,1fr) 350px}.cartao{padding:28px 26px 16px}.palco{width:92%}}
 @media(max-width:860px){
-.palco{width:auto;margin:0 -10px}
+.palco{width:auto;margin:max(20px,5vw) -10px 0}
 .note{width:86cqw;height:55cqw;margin-left:6cqw}
 .fone{width:23%;right:0;bottom:-3%}
-.passos{gap:8px}
+/* os passos ficam sobre um vidro mais fechado, para as ondas não atrapalharem a leitura */
+.passos{gap:2px;margin:max(20px,4.5vw) 0 0;padding:14px 18px 12px 20px;max-width:460px;border-radius:24px;background:rgba(255,255,255,.86);box-shadow:0 0 0 1px var(--linha),0 24px 48px -34px rgba(23,66,135,.45)}
+.cartao{margin-top:22px}
 .passos li{padding:14px 0 14px 18px}
 .passos li::before,.passos li::after{top:8px;bottom:8px;width:2px}
 .passos li::after{transform:scaleY(0);transform-origin:50% 0}
@@ -563,34 +570,33 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 
   // tudo que se mexe passa por aqui: valores que perseguem o alvo e param quando chegam
   const alvo = { abre: 0, gx: 0, gy: 0, sobe: 0, mx: 0, my: 0, sy: 0 }, agora = { ...alvo }; let quadro = 0, primeira = true, px = 0, py = 0, livre = false;
-  const lado = matchMedia('(min-width:861px)');
   const pintar = () => {
     palco.style.setProperty('--abre', agora.abre.toFixed(4)); palco.style.setProperty('--gx', agora.gx.toFixed(3)); palco.style.setProperty('--gy', agora.gy.toFixed(3)); palco.style.setProperty('--sobe', agora.sobe.toFixed(1));
     if (mouse) ['mx', 'my', 'sy'].forEach(k => fundo.style.setProperty('--' + k, agora[k].toFixed(3)));
   };
   const passo = () => {
     let falta = 0;
-    for (const k in alvo) { const d = alvo[k] - agora[k]; agora[k] += d * (k === 'abre' && lado.matches ? .05 : .11); falta = Math.max(falta, Math.abs(d) / (k === 'sobe' || k === 'sy' ? 60 : 1)); }
+    for (const k in alvo) { const d = alvo[k] - agora[k]; agora[k] += d * (k === 'abre' ? .05 : .11); falta = Math.max(falta, Math.abs(d) / (k === 'sobe' || k === 'sy' ? 60 : 1)); }
     if (falta < .002) Object.assign(agora, alvo);
     pintar(); quadro = falta < .002 ? 0 : requestAnimationFrame(passo);
   };
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
   function mirar() {
     if (calmo || login.hidden) return;
-    const r = palco.getBoundingClientRect(), h = innerHeight, resta = document.documentElement.scrollHeight - h, sy = scrollY;
-    const p = lim((h * .98 - r.top) / Math.min(h * .72, r.height), 0, 1), q = lim((h - r.top) / (h + r.height), 0, 1);
-    alvo.abre = lado.matches ? +livre : 1 - (1 - Math.max(p, resta > 60 ? lim(sy / resta, 0, 1) : 1)) ** 1.6;
+    const r = palco.getBoundingClientRect(), h = innerHeight, sy = scrollY;
+    const q = lim((h - r.top) / (h + r.height), 0, 1);
+    alvo.abre = +livre;
     alvo.gx = py * -3.5 + (q - .5) * -5; alvo.gy = px * 9 + (q - .4) * 22; alvo.sobe = (.62 - q) * 90;
     alvo.mx = px; alvo.my = py; alvo.sy = sy;
     if (primeira) { primeira = false; Object.assign(agora, alvo); pintar(); }
-    if (!comecou && alvo.abre > .93) { comecou = true; setTimeout(() => ir(0, true), lado.matches ? 900 : 350); }
+    if (!comecou && alvo.abre > .93) { comecou = true; setTimeout(() => ir(0, true), 900); }
     if (!quadro) quadro = requestAnimationFrame(passo);
   }
   addEventListener('scroll', mirar, { passive: true }); addEventListener('resize', mirar);
   if (mouse) addEventListener('pointermove', e => { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; mirar(); }, { passive: true });
   // só começa com a aba à vista, para ninguém perder a abertura
   const abrir = () => { if (!livre && !login.hidden && !document.hidden) setTimeout(() => { livre = true; mirar(); }, 650); };
-  addEventListener('visibilitychange', abrir); lado.addEventListener('change', mirar);
+  addEventListener('visibilitychange', abrir);
   new MutationObserver(() => { primeira = !livre; mirar(); abrir(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
