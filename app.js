@@ -63,6 +63,8 @@ function origem(u) {
   return h;
 }
 
+const ehPasta = u => /\/f\/|\/folders\//.test(new URL(u).pathname);
+
 /* ---------- mensagem de acesso ---------- */
 function gerarSenha() {
   const letras = 'abcdefghjkmnpqrstuvwxyz23456789', n = [];
@@ -212,7 +214,7 @@ if (!firebaseConfig.apiKey) {
       el('div', { className: 'cab' },
         el('div', {}, el('h3', { textContent: c.nome }), el('p', { className: 'soft', textContent: c.email || 'E-mail não informado' })),
         el('div', { className: 'selos' },
-          el('span', { className: 'selo' + (links.length ? ' ok' : ''), textContent: links.length ? links.length + (links.length > 1 ? ' vídeos, ' : ' vídeo, ') + [...new Set(links.map(origem))].join(' e ') : 'Sem vídeo' }),
+          el('span', { className: 'selo' + (links.length ? ' ok' : ''), textContent: links.length ? links.map(u => (ehPasta(u) ? 'Pasta no ' : 'Vídeo no ') + origem(u)).join(' + ') : 'Sem vídeo' }),
           el('span', { className: 'selo' + (quando ? ' ok' : ''), textContent: quando ? 'Acesso enviado ' + quando : c.conta ? 'Senha gerada, falta enviar' : c.email ? 'Sem senha ainda' : 'Falta o e-mail' }))),
       el('div', { className: 'acts' },
         !c.conta && b('Gerar senha e acesso', '', x => ocupado(x, async () => {
@@ -221,7 +223,7 @@ if (!firebaseConfig.apiKey) {
         c.conta && b(c.enviadoEm ? 'Reenviar acesso' : 'Enviar por e-mail', c.enviadoEm || !links.length ? 'alt' : '', x => ocupado(x, async () => {
           await enviar(c, await tokenGmail()); desenhar(); aviso('Acesso enviado para ' + c.email + '.');
         })),
-        ...links.map((u, i) => el('a', { className: 'btn alt', href: linkSeguro(u), target: '_blank', rel: 'noopener noreferrer', textContent: links.length > 1 ? 'Abrir vídeo ' + (i + 1) : 'Abrir vídeo' })),
+        ...links.map((u, i) => el('a', { className: 'btn alt', href: linkSeguro(u), target: '_blank', rel: 'noopener noreferrer', textContent: (ehPasta(u) ? 'Abrir pasta' : 'Abrir vídeo') + (links.length > 1 ? ' ' + (i + 1) : '') })),
         c.conta && b('Ver login e senha', 'alt', abrir),
         b('Editar', 'alt', () => formulario(c)),
         b('Remover', 'alt mal', x => {
@@ -337,8 +339,8 @@ if (!firebaseConfig.apiKey) {
       $('meus').replaceChildren(...links.map((u, i) => {
         const a = el('a', { className: 'vidro', href: linkSeguro(u), target: '_blank', rel: 'noopener noreferrer' },
           el('span', { className: 'play', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>' }),
-          el('div', {}, el('h3', { textContent: links.length > 1 ? 'Assistir ao vídeo ' + (i + 1) : 'Assistir ao vídeo da prova' }),
-            el('p', { className: 'soft', textContent: 'Abre em outra aba, no ' + origem(u) + '.' })));
+          el('div', {}, el('h3', { textContent: ehPasta(u) ? 'Ver meus vídeos' + (links.length > 1 ? ', parte ' + (i + 1) : '') : links.length > 1 ? 'Assistir ao vídeo ' + (i + 1) : 'Assistir ao vídeo da prova' }),
+            el('p', { className: 'soft', textContent: ehPasta(u) ? 'A pasta com os vídeos da sua prova abre em outra aba, no ' + origem(u) + '.' : 'Abre em outra aba, no ' + origem(u) + '.' })));
         return el('li', {}, a);
       }));
       $('vazio').hidden = links.length > 0;
