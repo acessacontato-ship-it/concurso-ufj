@@ -8,6 +8,12 @@
  */
 const PROJETO = 'ultra-physics-462320-u1';
 
+// Rode uma vez no editor para autorizar a conta. Não envia nada.
+function autorizar() {
+  UrlFetchApp.fetch('https://firestore.googleapis.com/', { muteHttpExceptions: true });
+  console.log('Autorizado. Envios que ainda cabem hoje: ' + MailApp.getRemainingDailyQuota());
+}
+
 function doPost(e) {
   try {
     const p = JSON.parse(e.postData.contents);
@@ -27,10 +33,4 @@ function doPost(e) {
 
 function responder(resultado) {
   return ContentService.createTextOutput(JSON.stringify({ resultado })).setMimeType(ContentService.MimeType.JSON);
-}
-
-// Rode uma vez no editor para autorizar a conta. Não envia nada.
-function autorizar() {
-  UrlFetchApp.fetch('https://firestore.googleapis.com/', { muteHttpExceptions: true });
-  console.log('Autorizado. Envios que ainda cabem hoje: ' + MailApp.getRemainingDailyQuota());
 }
