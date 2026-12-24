@@ -66,7 +66,13 @@ function origem(u) {
 // Endereço do player que toca dentro da página, sem mostrar as pastas do drive.
 function player(u) {
   const x = new URL(u), g = x.pathname.match(/^\/file\/d\/([\w-]+)/);
-  if (x.hostname === '1drv.ms' && /^\/[uv]\/c\/[^/]+\/IQ[Q-T]/.test(x.pathname)) return x.href;
+  const o = x.hostname === '1drv.ms' && x.pathname.match(/^\/([a-z])\/c\/([0-9a-f]+)\/(IQ([A-T])[\w-]+)/i);
+  if (o && /[Q-T]/.test(o[4])) return x.href; // código de "Inserir"
+  if (o && o[1] === 'v') { // link comum de compartilhar: o número do arquivo vai dentro do próprio código
+    const b = [...atob(o[3].slice(0, 24).replace(/-/g, '+').replace(/_/g, '/'))].map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).slice(2);
+    const id = o[2].toUpperCase() + '!s' + [3, 2, 1, 0, 5, 4, 7, 6, 8, 9, 10, 11, 12, 13, 14, 15].map(i => b[i]).join('');
+    return 'https://onedrive.live.com/embed?' + new URLSearchParams({ cid: o[2], id, resid: id, ithint: 'video,mp4', embed: 1, migratedtospo: true, redeem: btoa(x.origin + x.pathname).replace(/=+$/, '') });
+  }
   if (x.hostname === 'drive.google.com' && g) {
     const k = x.searchParams.get('resourcekey');
     return 'https://drive.google.com/file/d/' + g[1] + '/preview' + (k ? '?resourcekey=' + encodeURIComponent(k) : '');
