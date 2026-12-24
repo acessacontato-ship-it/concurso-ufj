@@ -418,7 +418,7 @@ if (!firebaseConfig.apiKey) {
     if (!user) return tela('login');
     tela('carregando'); aviso('');
     try {
-      try { await carregar(); return tela('admin'); }
+      try { await carregar(); $('remetente').textContent = 'Os e-mails saem de ' + user.email + '.'; return tela('admin'); }
       catch (e) { if (e.code !== 'permission-denied') throw e; }
       const d = await getDoc(doc(db, 'candidatos', user.uid));
       if (!d.exists()) { await signOut(auth); return aviso('Esta conta (' + user.email + ') não tem acesso a nenhum vídeo.', true); }
