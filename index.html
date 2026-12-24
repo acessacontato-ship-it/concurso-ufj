@@ -212,18 +212,13 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 @keyframes onda3{to{transform:translate3d(-30px,28px,0) rotate(-2.4deg)}}
 
 /* ---------- a demonstração: um notebook e um celular contam os três passos ---------- */
-.demo{display:grid;grid-template-columns:304px minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:start}
-.demo .passos{grid-template-columns:minmax(0,1fr);gap:8px}
-.demo .passos li{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 16px;padding:16px 0 16px 22px;cursor:default}
-.demo .passos svg{grid-row:1/3;margin:-3px 0 0}
-.demo .passos p{text-wrap:pretty;max-width:none}
-/* o fio à esquerda mostra em que passo a cena está */
-.demo .passos li::before,.demo .passos li::after{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;background:rgba(23,66,135,.13)}
-.demo .passos li::after{background:var(--azul);transform:scaleY(0);transform-origin:50% 0}
-.demo .passos li.foi::after,.demo .passos li.vez::after{transform:none}
-.demo .passos li.vez::after{transition:transform var(--tempo,1s) linear}
-
-.palco{position:relative;width:106%;margin:-52px -5% 0 -1%;user-select:none;-webkit-user-select:none}
+.passos li{position:relative}
+/* o fio de cada passo mostra em que ponto a cena está */
+.passos li::before,.passos li::after{content:"";position:absolute;left:0;border-radius:2px;background:rgba(23,66,135,.13)}
+.passos li::after{background:var(--azul)}
+.passos li.foi::after,.passos li.vez::after{transform:none}
+.passos li.vez::after{transition:transform var(--tempo,1s) linear}
+.palco{position:relative;user-select:none;-webkit-user-select:none}
 .palco i{display:block}
 .pc{container-type:inline-size;perspective:clamp(1300px,300vw,3600px);perspective-origin:50% 24%}
 .note{position:relative;width:82cqw;height:52cqw;margin:0 auto 17cqw;transform-style:preserve-3d;transform:rotateX(calc(-15deg + var(--gx,0)*1deg)) rotateY(calc(-13deg + var(--gy,0)*1deg))}
@@ -297,17 +292,31 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 @property --braco{syntax:'<angle>';inherits:true;initial-value:0deg}
 .braco{transform-box:view-box;transform-origin:1010px 408px;transform:rotate(var(--braco))}
 
-@media(min-width:861px){.entrada{min-height:min(calc(100svh - 312px),720px)}.pe{position:relative}}
-@media(max-width:1060px) and (min-width:861px){.demo{grid-template-columns:270px minmax(0,1fr)}}
+@media(min-width:861px){
+.entrada{grid-template:"titulo cartao" auto "cena cartao" auto/minmax(0,1fr) 400px;gap:0 clamp(28px,4vw,56px);padding:clamp(6px,2vh,40px) 0 clamp(18px,3vh,44px)}
+.titulo{grid-area:titulo}.cartao{grid-area:cartao}
+.entrada .lead{max-width:none;text-wrap:balance;margin-top:14px;font-size:clamp(16.5px,1.3vw,18.5px)}
+.palco{grid-area:cena;width:min(100%,max(500px,(100svh - 420px)*1.42));margin:clamp(26px,3.6vh,40px) auto 6px}
+.note{margin-bottom:15cqw}
+.passos li{padding-top:20px}
+.passos li::before,.passos li::after{right:0;top:0;height:2px}
+.passos li::after{transform:scaleX(0);transform-origin:0 50%}
+.passos svg{margin-bottom:10px}
+}
+@media(max-width:1060px) and (min-width:861px){.entrada{grid-template-columns:minmax(0,1fr) 350px}.cartao{padding:28px 26px 16px}.palco{width:92%}}
 @media(max-width:860px){
-.demo{grid-template-columns:minmax(0,1fr);gap:26px}
-.palco{order:-1;width:auto;margin:0 -10px}
+.palco{width:auto;margin:0 -10px}
 .note{width:86cqw;height:55cqw;margin-left:6cqw}
 .fone{width:23%;right:0;bottom:-3%}
-.demo .passos li{padding-left:18px}
+.passos{gap:8px}
+.passos li{padding:14px 0 14px 18px}
+.passos li::before,.passos li::after{top:8px;bottom:8px;width:2px}
+.passos li::after{transform:scaleY(0);transform-origin:50% 0}
+.passos p{text-wrap:pretty}
 }
+
 @media(prefers-reduced-motion:no-preference){
-.fone{transition:opacity .5s}
+.palco{animation:sobe .9s .3s var(--calma) backwards}
 .fone.chega .aparelho{animation:sobefone 1.1s var(--calma) backwards}
 .c3.on .botao{animation:toque 1.5s .5s var(--calma) backwards}
 .c3.on .trilho i,.fone.chega .trilho i{animation:corre 9s 1.5s linear backwards}
@@ -371,7 +380,7 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 
 <section id="t-login" hidden>
 <div class="entrada">
-<div>
+<div class="titulo">
 <h1><span>Vídeo</span> <span>da</span> <span>sua</span> <span>prova</span></h1>
 <p class="lead">Concurso UFJ. Entre com o login e a senha que a comissão enviou para o seu <span class="nb">e-mail</span>.</p>
 </div>
@@ -383,14 +392,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 </form>
 <button class="txt" id="esqueci" type="button">Esqueci a senha</button>
 </div>
-</div>
-<h2>Como acessar</h2>
-<div class="demo">
-<ol class="passos">
-<li><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="8" width="24" height="18" rx="4.500"/><path class="aba" d="M5.300 9.400l8.500 6.600a3.600 3.600 0 004.400 0l8.500-6.600"/></svg><h3>Confira seu <span class="nb">e-mail</span></h3><p>O login e a senha chegam no <span class="nb">e-mail</span> que você informou na inscrição. Se não achar, veja no spam.</p></li>
-<li><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="14" width="20" height="14" rx="4.500"/><path class="arco" d="M10.500 14v-3.500a5.500 5.500 0 0111 0V14"/><path d="M16 19.800v2.600"/></svg><h3>Entre nesta página</h3><p>Copie a senha como ela veio, com os traços. O acesso é individual.</p></li>
-<li><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path class="toca" d="M13.600 11.800v8.400l6.800-4.200z"/></svg><h3>Assista ao seu vídeo</h3><p>O vídeo toca na própria página, depois que você entra. Não precisa ter conta em outro site.</p></li>
-</ol>
 <div class="palco" id="demo-palco" aria-hidden="true">
 <div class="pc"><div class="note"><i class="chao"></i>
 <div class="deck"><i class="teclado"><b></b><b></b><b></b><b></b><b></b></i><i class="toque"></i></div>
@@ -408,6 +409,12 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <div class="fone chega"><div class="aparelho"><div class="frente"><div class="tela"><svg class="ondas" viewBox="560 60 520 1000" preserveAspectRatio="xMidYMax slice"><use href="#w1"/><use href="#w2"/></svg><i class="furo"></i><span class="t">Olá!</span><span class="abas-m"><b></b><b></b></span><div class="video"><svg viewBox="0 0 1600 900"><use href="#aula"/></svg><span class="trilho"><i></i></span></div><span class="ln"></span><span class="ln" style="width:82%"></span><span class="ln" style="width:54%"></span></div></div></div></div>
 </div>
 </div>
+<h2>Como acessar</h2>
+<ol class="passos">
+<li><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="8" width="24" height="18" rx="4.500"/><path class="aba" d="M5.300 9.400l8.500 6.600a3.600 3.600 0 004.400 0l8.500-6.600"/></svg><h3>Confira seu <span class="nb">e-mail</span></h3><p>O login e a senha chegam no <span class="nb">e-mail</span> que você informou na inscrição. Se não achar, veja no spam.</p></li>
+<li><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="14" width="20" height="14" rx="4.500"/><path class="arco" d="M10.500 14v-3.500a5.500 5.500 0 0111 0V14"/><path d="M16 19.800v2.600"/></svg><h3>Entre nesta página</h3><p>Copie a senha como ela veio, com os traços. O acesso é individual.</p></li>
+<li><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path class="toca" d="M13.600 11.800v8.400l6.800-4.200z"/></svg><h3>Assista ao seu vídeo</h3><p>O vídeo toca na própria página, depois que você entra. Não precisa ter conta em outro site.</p></li>
+</ol>
 <div class="pe"><p class="soft">Página temporária, disponível por tempo limitado.</p><button class="txt" id="google" type="button">Sou da comissão</button></div>
 </section>
 
@@ -546,21 +553,22 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   };
   if (calmo) ir(2); else { cenas.forEach((c, i) => c.classList.toggle('on', i === 0)); fone.classList.remove('chega'); }
   passos.forEach((p, i) => {
-    const mostrar = () => { comecou = true; if (!cenas[i].classList.contains('on') || !p.classList.contains('vez')) ir(i); };
+    const mostrar = () => { comecou = livre = true; if (!cenas[i].classList.contains('on') || !p.classList.contains('vez')) ir(i); };
     p.addEventListener('click', mostrar);
     if (mouse) p.addEventListener('pointerenter', mostrar);
   });
   if (calmo) return;
 
   // tudo que se mexe passa por aqui: valores que perseguem o alvo e param quando chegam
-  const alvo = { abre: 0, gx: 0, gy: 0, sobe: 0, mx: 0, my: 0, sy: 0 }, agora = { ...alvo }; let quadro = 0, primeira = true, px = 0, py = 0;
+  const alvo = { abre: 0, gx: 0, gy: 0, sobe: 0, mx: 0, my: 0, sy: 0 }, agora = { ...alvo }; let quadro = 0, primeira = true, px = 0, py = 0, livre = false;
+  const lado = matchMedia('(min-width:861px)');
   const pintar = () => {
     palco.style.setProperty('--abre', agora.abre.toFixed(4)); palco.style.setProperty('--gx', agora.gx.toFixed(3)); palco.style.setProperty('--gy', agora.gy.toFixed(3)); palco.style.setProperty('--sobe', agora.sobe.toFixed(1));
     if (mouse) ['mx', 'my', 'sy'].forEach(k => fundo.style.setProperty('--' + k, agora[k].toFixed(3)));
   };
   const passo = () => {
     let falta = 0;
-    for (const k in alvo) { const d = alvo[k] - agora[k]; agora[k] += d * .11; falta = Math.max(falta, Math.abs(d) / (k === 'sobe' || k === 'sy' ? 60 : 1)); }
+    for (const k in alvo) { const d = alvo[k] - agora[k]; agora[k] += d * (k === 'abre' && lado.matches ? .05 : .11); falta = Math.max(falta, Math.abs(d) / (k === 'sobe' || k === 'sy' ? 60 : 1)); }
     if (falta < .002) Object.assign(agora, alvo);
     pintar(); quadro = falta < .002 ? 0 : requestAnimationFrame(passo);
   };
@@ -569,16 +577,19 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
     if (calmo || login.hidden) return;
     const r = palco.getBoundingClientRect(), h = innerHeight, resta = document.documentElement.scrollHeight - h, sy = scrollY;
     const p = lim((h * .98 - r.top) / Math.min(h * .72, r.height), 0, 1), q = lim((h - r.top) / (h + r.height), 0, 1);
-    alvo.abre = 1 - (1 - Math.max(p, resta > 60 ? lim(sy / resta, 0, 1) : 1)) ** 1.6;
+    alvo.abre = lado.matches ? +livre : 1 - (1 - Math.max(p, resta > 60 ? lim(sy / resta, 0, 1) : 1)) ** 1.6;
     alvo.gx = py * -3.5 + (q - .5) * -5; alvo.gy = px * 9 + (q - .4) * 22; alvo.sobe = (.62 - q) * 90;
     alvo.mx = px; alvo.my = py; alvo.sy = sy;
     if (primeira) { primeira = false; Object.assign(agora, alvo); pintar(); }
-    if (!comecou && alvo.abre > .93) { comecou = true; setTimeout(() => ir(0, true), 350); }
+    if (!comecou && alvo.abre > .93) { comecou = true; setTimeout(() => ir(0, true), lado.matches ? 900 : 350); }
     if (!quadro) quadro = requestAnimationFrame(passo);
   }
   addEventListener('scroll', mirar, { passive: true }); addEventListener('resize', mirar);
   if (mouse) addEventListener('pointermove', e => { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; mirar(); }, { passive: true });
-  new MutationObserver(() => { primeira = true; mirar(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
+  // só começa com a aba à vista, para ninguém perder a abertura
+  const abrir = () => { if (!livre && !login.hidden && !document.hidden) setTimeout(() => { livre = true; mirar(); }, 650); };
+  addEventListener('visibilitychange', abrir); lado.addEventListener('change', mirar);
+  new MutationObserver(() => { primeira = !livre; mirar(); abrir(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
 <script type="module" src="app.js?v=12"></script>
