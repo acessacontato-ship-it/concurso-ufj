@@ -58,7 +58,7 @@ form{display:grid;gap:16px}
 button,.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 21px;border-radius:99px;border:0;background:var(--azul);color:#fff;font:600 15.5px "Red Hat Text","Segoe UI",sans-serif;text-decoration:none;cursor:pointer;transition:transform .35s var(--mola),background .2s}
 button:hover,.btn:hover{background:var(--escuro)}
 button:active,.btn:active{transform:scale(.96)}
-button:disabled{opacity:.55;cursor:wait}
+button:disabled{opacity:.5;cursor:default}
 .alt{background:rgba(255,255,255,.72);color:var(--azul);box-shadow:inset 0 0 0 1px var(--linha)}
 .alt:hover{background:#fff}
 .txt{background:none!important;color:var(--azul);padding:0 8px;margin:0 -8px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
@@ -114,28 +114,84 @@ button:disabled{opacity:.55;cursor:wait}
 .fundo svg{transition:opacity 1s ease}
 body:has(#t-admin:not([hidden])) .fundo svg{opacity:.28}
 body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
-.num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
-.num div{padding:16px 20px;--r:20px}
-.num b{display:block;font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.num span{font-size:15px;color:var(--soft)}
-.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
-.barra input{flex:1 1 220px;border-radius:99px;padding-left:20px;min-height:46px}
+#t-admin h2{margin-bottom:14px}
+.cabeca{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between;margin-bottom:24px}
+.cabeca .soft{margin-top:4px}
 .bloco{margin-bottom:18px}
-#lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-#lista li{padding:18px 20px;--r:20px;--branco:.88;--desfoque:none}
-.cab{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:start}
-.cab p{overflow-wrap:anywhere}
-.selos{display:flex;flex-wrap:wrap;gap:6px}
-.selo{font-size:14px;font-weight:600;border-radius:99px;padding:3px 11px;color:var(--soft);box-shadow:inset 0 0 0 1px #a9b7cd}
-.selo.ok{background:#e3effb;color:var(--azul);box-shadow:none}
-#lista .acts{margin-top:14px;gap:8px}
-#lista button,#lista .btn{min-height:44px;padding:0 17px;font-size:15px}
-.msg{margin-top:14px;display:grid;gap:10px}
-.msg textarea{min-height:250px}
-#espera{position:fixed;z-index:20;left:50%;bottom:22px;transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:24px 26px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px var(--linha),0 34px 70px -30px rgba(15,35,71,.55)}
-#espera h2{margin-bottom:10px}
+.ico svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* etapas nas cores da UFJ: a barra, os filtros e a lista usam a mesma cor para a mesma coisa */
+.semvideo{--cor:#8b9ab3}.sememail{--cor:#f0a30a}.pronto{--cor:#1f78c1}.enviado{--cor:#2f8a4c}
+#t-admin .quadro{padding:0;overflow:clip}
+.etapas{display:flex;gap:3px;height:7px}
+.etapas i{flex:1 1 0;min-width:10px;background:var(--cor);transition:flex-grow .6s var(--calma)}
+.barra{display:grid;gap:14px;padding:22px 24px 18px}
+.barra input{min-height:48px;padding-left:46px;background:rgba(255,255,255,.9) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2342526e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.500'/%3E%3Cpath d='m16 16 4.500 4.500'/%3E%3C/svg%3E") 15px 50%/20px no-repeat}
+.filtros{display:flex;flex-wrap:wrap;gap:6px}
+.filtro{min-height:44px;padding:0 15px;gap:8px;font-size:15px;font-weight:500;background:none;color:var(--soft)}
+.filtro b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.filtro:not(.todos)::before,.etapa::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--cor)}
+.filtro:hover{background:rgba(23,66,135,.06)}
+.filtro[aria-pressed=true]{background:#e3effb;color:var(--azul)}.filtro[aria-pressed=true] b{color:var(--azul)}
+#l-cab,#lista a{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.15fr) 20px;gap:4px 20px;align-items:center;padding:0 24px}
+#l-cab{padding-bottom:9px;font-size:14px;color:var(--soft)}
+#lista{list-style:none;margin:0;padding:0}
+#lista li{border-top:1px solid var(--linha)}
+#lista a{min-height:68px;padding-top:11px;padding-bottom:11px;color:var(--ink);text-decoration:none;transition:background .2s}
+#lista a:hover{background:rgba(227,239,251,.6)}
+#lista a:focus-visible{outline-offset:-3px}
+#lista .ico{color:var(--soft);transition:transform .35s var(--mola)}#lista a:hover .ico{transform:translateX(3px);color:var(--azul)}
+.quem b,.quem span{display:block;overflow-wrap:anywhere;line-height:1.35}.quem b{font-weight:600}.quem span{font-size:15px}
+.quantos{font-size:15px;color:var(--soft)}
+.etapa{display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:500}
+#l-vazia{padding:26px 24px;border-top:1px solid var(--linha)}
+#b-todos{margin-top:16px}
+
+/* página de um candidato */
+.voltar{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--azul);font-weight:600;text-decoration:none}
+.voltar svg{transform:rotate(180deg)}.voltar:hover{text-decoration:underline;text-underline-offset:4px}
+.colunas{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:18px;align-items:start}
+.colunas>div{display:grid;gap:18px}
+#t-admin .colunas .vidro{padding:26px}
+#v-lista,#v-parados{list-style:none;margin:0;padding:0}
+#v-lista li{padding:14px 0;border-top:1px solid var(--linha)}#v-lista li:first-child{border-top:0;padding-top:0}
+.v-linha{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px 12px;align-items:center}
+.v-n{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e3effb;color:var(--azul);font-weight:600;font-variant-numeric:tabular-nums}
+.v-linha b,#v-parados b{font-weight:600}.v-linha p,#v-parados p{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.v-linha .acts{gap:6px}
+.v-linha .acts>*,#v-parados button{min-height:44px;padding:0 15px;font-size:15px}
+.v-linha .so{width:44px;padding:0}
+#v-lista .player{width:100%;margin-top:14px;border-radius:16px;box-shadow:none}
+#v-parados li{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;padding:14px 16px;border-radius:16px;background:#fff6e2}
+.solta{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:16px;padding:20px;border-radius:18px;border:1.5px dashed #a9b7cd;transition:background .2s,border-color .2s}
+.solta p{flex:1 1 230px;font-size:15px;line-height:1.4}
+.sobre .solta{background:#e3effb;border-color:var(--azul)}
+#f-link{margin-top:18px;gap:8px}
+.junto{display:flex;gap:8px;align-items:start}.junto textarea{resize:none;min-height:48px;height:48px;border-radius:14px}.junto button{min-height:48px;flex:none}
+#acesso{display:grid;gap:14px}
+#acesso dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;padding:14px 16px;border-radius:14px;background:#f1f6fc}
+#acesso dt{color:var(--soft)}#acesso dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+#acesso summary{cursor:pointer;color:var(--azul);font-weight:600;font-size:15px;min-height:32px}
+#acesso textarea{min-height:250px;margin-top:8px}
+#b-remover{justify-self:start}
+#envio{position:fixed;z-index:15;left:50%;bottom:18px;transform:translateX(-50%);width:min(640px,calc(100vw - 28px));padding:16px 20px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--linha),0 30px 60px -28px rgba(15,35,71,.55);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center}
+#envio b{font-weight:600;overflow-wrap:anywhere}#envio p{font-size:15px;line-height:1.4}
+#envio progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:8px;overflow:hidden;background:#dbe5f1}
+#envio progress::-webkit-progress-bar{background:#dbe5f1}#envio progress::-webkit-progress-value{background:var(--azul);border-radius:8px}#envio progress::-moz-progress-bar{background:var(--azul)}
+.enviando main{padding-bottom:190px}
+@media(max-width:1000px){.colunas{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+#l-cab{display:none}
+#lista a{grid-template-columns:minmax(0,1fr) 20px;padding:14px 18px}
+#lista a>*{grid-column:1}#lista .ico{grid-column:2;grid-row:1/4}
+.barra{padding:18px 18px 16px}
+.v-linha{grid-template-columns:34px minmax(0,1fr)}.v-linha .acts{grid-column:1/-1}.v-linha .acts>*{padding:0 12px}
+.filtros{gap:4px 2px}.filtro{padding:0 11px}
+#t-admin .colunas .vidro{padding:20px}
+}
+#conta-drive,#espera{position:fixed;z-index:20;left:50%;bottom:22px;transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:24px 26px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px var(--linha),0 34px 70px -30px rgba(15,35,71,.55)}
+#conta-drive h2,#espera h2{margin-bottom:10px}
 #espera ol{margin:0 0 12px;padding-left:22px}
-#espera .acts{margin-top:16px}
+#conta-drive .acts,#espera .acts{margin-top:16px}
 
 @media(max-width:860px){
 .entrada{grid-template-columns:minmax(0,1fr);gap:28px;padding:22px 0 48px}
@@ -153,7 +209,6 @@ body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
 .topo{padding-top:20px}.logo{width:166px}
 .cartao{padding:26px 22px 14px}
 .player{border-radius:16px;margin:0 -6px;width:auto}
-.num div{padding:13px 14px}.num b{font-size:26px}.num span{font-size:14px;line-height:1.25;display:block}
 }
 
 /* movimento: só transform e opacity. Entra em sequência e descansa; sem animação, tudo já está no lugar */
@@ -420,27 +475,18 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 </section>
 
 <section id="t-admin" hidden>
-<h1 style="font-size:clamp(32px,5vw,44px)">Painel da comissão</h1>
-<p class="soft" id="remetente"></p>
-<div class="num">
-<div class="vidro"><b id="n-tot">0</b><span>candidatos</span></div>
-<div class="vidro"><b id="n-vid">0</b><span>com vídeo</span></div>
-<div class="vidro"><b id="n-env">0</b><span>acessos enviados</span></div>
-</div>
-<div class="barra">
-<button id="b-novo" type="button">Novo candidato</button>
-<button class="alt" id="b-lista" type="button">Cadastrar por lista</button>
-<button class="alt" id="b-todos" type="button">Enviar acessos pendentes</button>
-<input id="busca" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar por nome ou e-mail">
+<div id="a-lista">
+<div class="cabeca">
+<div><h1>Painel da comissão</h1><p class="soft" id="remetente"></p></div>
+<div class="acts"><button class="alt" id="b-lista" type="button">Cadastrar por lista</button><button id="b-novo" type="button">Novo candidato</button></div>
 </div>
 
-<div class="vidro bloco" id="p-cad" hidden>
-<h2 id="f-titulo">Novo candidato</h2>
-<form id="f-cad">
-<label>Nome<input id="c-nome" required autocomplete="off"></label>
-<label>Links dos vídeos<small>Um por linha, quantos precisar. Cole o link do vídeo, do OneDrive ou do Google Drive, liberado para qualquer pessoa com o link.</small><textarea id="c-links" spellcheck="false"></textarea></label>
-<label>E-mail<small>É o login do candidato. Pode completar depois.</small><input id="c-email" type="email" autocomplete="off"></label>
-<div class="acts"><button id="c-salvar">Cadastrar</button><button class="alt" id="c-cancelar" type="button">Cancelar</button></div>
+<div class="vidro bloco" id="p-novo" hidden>
+<h2>Novo candidato</h2>
+<form id="f-novo">
+<label>Nome<input id="n-nome" required autocomplete="off"></label>
+<label>E-mail<small>É o login do candidato. Pode completar depois.</small><input id="n-email" type="email" autocomplete="off"></label>
+<div class="acts"><button id="n-salvar">Cadastrar e pôr os vídeos</button><button class="alt" id="n-cancelar" type="button">Cancelar</button></div>
 </form>
 </div>
 
@@ -452,20 +498,83 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 </form>
 </div>
 
+<div class="vidro quadro">
+<div class="etapas" id="etapas" aria-hidden="true"></div>
+<div class="barra">
+<input id="busca" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar por nome ou e-mail">
+<div class="filtros" id="filtros" role="group" aria-label="Filtrar por etapa"></div>
+</div>
+<div id="l-cab" aria-hidden="true"><span>Candidato</span><span>Vídeos</span><span>Etapa</span></div>
+<ul id="lista"></ul>
+<p class="soft" id="l-vazia">Nenhum candidato cadastrado ainda.</p>
+</div>
+
+<button class="txt" id="b-todos" type="button">Enviar acessos pendentes</button>
 <div class="vidro bloco" id="p-todos" hidden>
 <h2 id="td-titulo"></h2>
 <p class="soft" id="td-texto" style="margin-bottom:14px"></p>
 <div class="acts"><button id="td-sim" type="button">Enviar agora</button><button class="alt" id="td-nao" type="button">Cancelar</button></div>
 </div>
+</div>
 
-<ul id="lista"></ul>
-<p class="soft" id="l-vazia">Nenhum candidato cadastrado ainda.</p>
+<div id="a-pessoa" hidden>
+<a class="voltar" href="#"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>Todos os candidatos</a>
+<div class="cabeca">
+<div><h1 id="f-nome"></h1><p id="f-estado"></p></div>
+<div class="acts"><button class="alt" id="b-ver" type="button">Ver como o candidato</button></div>
+</div>
+<div class="colunas">
+<div>
+<div class="vidro" id="s-videos">
+<h2>Vídeos</h2>
+<ul id="v-parados"></ul>
+<ol id="v-lista"></ol>
+<p class="soft" id="v-vazio">Nenhum vídeo neste cadastro.</p>
+<div class="solta">
+<button id="v-enviar" type="button">Enviar vídeo</button>
+<p class="soft">Escolha o arquivo no computador ou solte aqui. Ele vai para a pasta deste candidato no Google Drive.</p>
+<input id="v-arquivo" type="file" accept="video/*,.mkv,.mts,.m2ts" multiple hidden>
+</div>
+<form id="f-link">
+<label for="v-link">Ou cole o link<small>Do OneDrive ou do Google Drive, liberado para qualquer pessoa com o link.</small></label>
+<div class="junto"><textarea id="v-link" rows="1" spellcheck="false" required></textarea><button class="alt" id="v-colar">Adicionar</button></div>
+</form>
+</div>
+<!-- as fichas de avaliação entram aqui -->
+<div class="vidro" id="s-fichas" hidden></div>
+</div>
+<div>
+<div class="vidro">
+<h2>Cadastro</h2>
+<form id="f-cad">
+<label>Nome<input id="c-nome" required autocomplete="off"></label>
+<label>E-mail<input id="c-email" type="email" autocomplete="off"><small id="c-fixo" hidden>É o login do candidato e não muda depois que a senha é criada.</small></label>
+<div class="acts"><button id="c-salvar" disabled>Salvar</button></div>
+</form>
+</div>
+<div class="vidro"><h2>Acesso</h2><div id="acesso"></div></div>
+<button class="txt mal" id="b-remover" type="button">Remover candidato</button>
+</div>
+</div>
+</div>
 </section>
 </main>
+<div id="envio" role="region" aria-label="Envio de vídeo" hidden>
+<div><b id="en-titulo"></b><p class="soft" id="en-texto"></p></div>
+<button class="alt" id="en-parar" type="button">Parar</button>
+<progress id="en-barra" max="1" value="0" aria-labelledby="en-titulo"></progress>
+<p class="soft" id="en-fila" style="grid-column:1/-1"></p>
+</div>
+<div id="conta-drive" role="alertdialog" aria-labelledby="cd-titulo" hidden>
+<h2 id="cd-titulo">Guardar os vídeos neste Google Drive?</h2>
+<p><b id="cd-email"></b></p>
+<p class="soft">Os próximos envios vão sempre para esta conta.</p>
+<div class="acts"><button id="cd-sim" type="button">Usar esta conta</button><button class="alt" id="cd-nao" type="button">Cancelar</button></div>
+</div>
 <div id="espera" role="alertdialog" aria-labelledby="e-titulo" hidden>
-<h2 id="e-titulo">Falta autorizar na janela do Google</h2>
-<ol><li>Se aparecer “O Google não verificou este app”, clique em <b>Avançado</b> e depois em <b>Acessar ultra-physics…</b></li><li>Se houver uma caixinha de enviar e-mails, marque.</li><li>Clique em <b>Continuar</b>. O e-mail sai na hora.</li></ol>
-<p class="soft">Não vê a janela? Ela pode estar atrás desta. Esta autorização vale para todos os envios da próxima hora.</p>
+<h2 id="e-titulo"></h2>
+<ol id="e-passos"></ol>
+<p class="soft" id="e-nota"></p>
 <div class="acts"><button id="e-abrir" type="button">Abrir a janela de novo</button><button class="alt" id="e-cancelar" type="button">Cancelar</button></div>
 </div>
 <script>
@@ -581,6 +690,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   new MutationObserver(() => { primeira = true; mirar(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

@@ -1,17 +1,18 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
-  getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup,
+  getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup,
   reauthenticateWithPopup, GoogleAuthProvider, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection
+  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, arrayUnion, arrayRemove
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
+import { drive } from './drive.js?v=13';
 
 const $ = id => document.getElementById(id);
 const SITE = location.origin + location.pathname;
 const EMAIL = /^[^\s@;,<>"]+@[^\s@;,<>"]+\.[^\s@;,<>"]+$/;
-let candidatos = [], editando = null, gmail = null, aberto = null, volta = 0, pedirDeNovo = false;
+let candidatos = [], gmail = null, aberto = null, filtro = 'todos', volta = 0, pedirDeNovo = false;
 
 /* ---------- tela ---------- */
 function tela(nome) {
@@ -128,12 +129,16 @@ if (!firebaseConfig.apiKey) {
   auth.languageCode = 'pt-BR';
   // Segunda conexão, para criar contas sem derrubar o login da comissão.
   const authCad = initializeAuth(initializeApp(firebaseConfig, 'cadastro'), { persistence: inMemoryPersistence });
+  // Terceira conexão, só para autorizar o Google Drive: pode ser outra conta, sem trocar quem está no painel.
+  const authDrive = initializeAuth(initializeApp(firebaseConfig, 'drive'), { persistence: inMemoryPersistence, popupRedirectResolver: browserPopupRedirectResolver });
   const novaSenha = email => sendPasswordResetEmail(auth, email, { url: SITE });
 
   /* ---------- dados (candidatos: lido pelo próprio candidato; contas: só a comissão) ---------- */
+  let contaDrive = {}; // contas/_drive: de quem é o Drive dos vídeos e qual é a pasta principal
   async function carregar() {
     const [r, k] = await Promise.all([getDocs(collection(db, 'candidatos')), getDocs(collection(db, 'contas'))]);
     const contas = Object.fromEntries(k.docs.map(d => [d.id, d.data()]));
+    contaDrive = contas._drive || {};
     candidatos = r.docs.map(d => {
       const c = d.data(), a = contas[c.email] || {};
       const conta = a.uid === d.id;
@@ -158,10 +163,11 @@ if (!firebaseConfig.apiKey) {
     const uid = crypto.randomUUID();
     await setDoc(doc(db, 'candidatos', uid), c);
     candidatos.push({ uid, ...c, conta: false, senha: null, enviadoEm: null });
+    return uid;
   }
   // Cria o login e a senha. Até aqui o cadastro existe só para a comissão.
   async function gerarAcesso(c) {
-    if (!c.email) throw erro('Falta o e-mail de ' + c.nome + '. Use “Editar” e complete.');
+    if (!c.email) throw erro('Falta o e-mail de ' + c.nome + '. Complete e salve o cadastro.');
     const antes = await getDoc(doc(db, 'contas', c.email));
     let a = antes.exists() ? antes.data() : null;
     if (!a) {
@@ -172,8 +178,12 @@ if (!firebaseConfig.apiKey) {
       await signOut(authCad);
     }
     const provisorio = c.uid;
-    await setDoc(doc(db, 'candidatos', a.uid), { nome: c.nome, email: c.email, videos: c.videos });
-    if (provisorio !== a.uid) await deleteDoc(doc(db, 'candidatos', provisorio));
+    if (provisorio !== a.uid) { // muda de lugar levando tudo o que estiver no cadastro
+      const atual = await getDoc(doc(db, 'candidatos', provisorio));
+      if (!atual.exists()) throw erro('Este cadastro mudou em outro computador. Recarregue a página.');
+      await setDoc(doc(db, 'candidatos', a.uid), atual.data());
+      await deleteDoc(doc(db, 'candidatos', provisorio));
+    }
     Object.assign(c, { uid: a.uid, conta: true, senha: a.senha || null, enviadoEm: a.enviadoEm || null });
   }
 
@@ -185,26 +195,42 @@ if (!firebaseConfig.apiKey) {
     if (!gmail) try { gmail = JSON.parse(sessionStorage.getItem(CHAVE)); } catch {}
     return gmail && gmail.de === auth.currentUser.uid && gmail.ate > Date.now() ? gmail.token : null;
   }
+  // Mostra o que falta fazer na janela do Google. Com `antes`, a janela só abre no clique, para o navegador não bloquear.
+  const TEXTOS = {
+    gmail: ['Falta autorizar na janela do Google', ['Se aparecer “O Google não verificou este app”, clique em <b>Avançado</b> e depois em <b>Acessar ultra-physics…</b>', 'Se houver uma caixinha de enviar e-mails, marque.', 'Clique em <b>Continuar</b>. O e-mail sai na hora.'], 'Não vê a janela? Ela pode estar atrás desta. Esta autorização vale para todos os envios da próxima hora.'],
+    drive: ['Autorizar o Google Drive', ['Escolha a conta do Google Drive onde os vídeos vão ficar.', 'Se aparecer “O Google não verificou este app”, clique em <b>Avançado</b> e depois em <b>Acessar ultra-physics…</b>', 'Se houver uma caixinha do Google Drive, marque. Depois clique em <b>Continuar</b>.'], 'A página só mexe nos arquivos que ela mesma envia. Não vê nem altera o resto do Drive.']
+  };
+  async function autorizar(qual, entrar, antes) {
+    const [titulo, passos, nota] = TEXTOS[qual];
+    $('e-titulo').textContent = titulo; $('e-nota').textContent = nota;
+    $('e-passos').replaceChildren(...passos.map(p => el('li', { innerHTML: p })));
+    try {
+      for (let espera = antes; ; espera = false) {
+        const escolha = new Promise(r => { $('e-abrir').onclick = () => r('abrir'); $('e-cancelar').onclick = () => r('cancelar'); });
+        const janela = espera ? new Promise(() => {}) : entrar().catch(e => ({ falhou: e }));
+        $('e-abrir').textContent = espera ? 'Escolher a conta' : 'Abrir a janela de novo';
+        $('espera').hidden = false;
+        if (espera) $('e-abrir').focus();
+        const r = await Promise.race([janela, escolha]);
+        if (r === 'abrir') continue;
+        if (r === 'cancelar') throw erro(qual === 'gmail' ? 'Envio cancelado. O e-mail não saiu.' : 'Envio cancelado. O vídeo não foi enviado.');
+        if (r.falhou) throw r.falhou;
+        return r;
+      }
+    } finally { $('espera').hidden = true; }
+  }
   async function tokenGmail() {
     if (guardado()) return gmail.token;
     aviso('');
-    try {
-      for (;;) {
-        const escolha = new Promise(r => { $('e-abrir').onclick = () => r('abrir'); $('e-cancelar').onclick = () => r('cancelar'); });
-        const p = new GoogleAuthProvider();
-        p.addScope('https://www.googleapis.com/auth/gmail.send');
-        p.setCustomParameters({ login_hint: auth.currentUser.email, ...(pedirDeNovo && { prompt: 'consent' }) });
-        const janela = reauthenticateWithPopup(auth.currentUser, p).catch(e => ({ falhou: e }));
-        $('espera').hidden = false;
-        const r = await Promise.race([janela, escolha]);
-        if (r === 'abrir') continue;
-        if (r === 'cancelar') throw erro('Envio cancelado. O e-mail não saiu.');
-        if (r.falhou) throw r.falhou;
-        pedirDeNovo = false;
-        guardar({ token: GoogleAuthProvider.credentialFromResult(r).accessToken, de: auth.currentUser.uid, ate: Date.now() + 50 * 60000 });
-        return gmail.token;
-      }
-    } finally { $('espera').hidden = true; }
+    const r = await autorizar('gmail', () => {
+      const p = new GoogleAuthProvider();
+      p.addScope('https://www.googleapis.com/auth/gmail.send');
+      p.setCustomParameters({ login_hint: auth.currentUser.email, ...(pedirDeNovo && { prompt: 'consent' }) });
+      return reauthenticateWithPopup(auth.currentUser, p);
+    });
+    pedirDeNovo = false;
+    guardar({ token: GoogleAuthProvider.credentialFromResult(r).accessToken, de: auth.currentUser.uid, ate: Date.now() + 50 * 60000 });
+    return gmail.token;
   }
   async function enviar(c, token) {
     if (!c.conta) await gerarAcesso(c);
@@ -215,7 +241,7 @@ if (!firebaseConfig.apiKey) {
     if (!r.ok) {
       console.error(await r.text());
       guardar(null); pedirDeNovo = r.status === 403;
-      throw erro(r.status === 403 ? 'O Gmail não autorizou o envio. Tente de novo e marque a permissão de enviar e-mails. Se continuar, use “Ver login e senha” e copie.' : 'O Gmail recusou o envio (' + r.status + ').');
+      throw erro(r.status === 403 ? 'O Gmail não autorizou o envio. Tente de novo e marque a permissão de enviar e-mails. Se continuar, copie a mensagem de acesso.' : 'O Gmail recusou o envio (' + r.status + ').');
     }
     c.enviadoEm = new Date().toISOString();
     await salvarConta(c);
@@ -225,6 +251,14 @@ if (!firebaseConfig.apiKey) {
   function limpar() {
     $('previa').hidden = true; $('ola').textContent = $('previa-nome').textContent = '';
     $('palco').hidden = true; $('palco').replaceChildren(); $('meus').replaceChildren();
+  }
+  function quadro(u, titulo) {
+    const f = el('iframe', { title: titulo, allowFullscreen: true, allow: 'fullscreen; autoplay; encrypted-media' });
+    // Sem allow-popups: o player não abre o OneDrive nem o Google Drive.
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.src = player(u);
+    return [el('p', { textContent: 'Carregando o vídeo…' }), f];
   }
   function mostrar(c) {
     limpar();
@@ -237,12 +271,8 @@ if (!firebaseConfig.apiKey) {
         const x = el('button', { type: 'button', className: 'alt', textContent: 'Vídeo ' + (i + 1) });
         x.onclick = () => {
           abas.forEach(o => o.setAttribute('aria-pressed', o === x));
-          const f = el('iframe', { title: 'Vídeo ' + (i + 1) + ' da prova', allowFullscreen: true, allow: 'fullscreen; autoplay; encrypted-media' });
-          // Sem allow-popups: o player não abre o OneDrive nem o Google Drive.
-          f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');
-          f.referrerPolicy = 'strict-origin-when-cross-origin';
-          f.src = fora.href = player(u);
-          caixa.replaceChildren(el('p', { textContent: 'Carregando o vídeo…' }), f);
+          fora.href = player(u);
+          caixa.replaceChildren(...quadro(u, 'Vídeo ' + (i + 1) + ' da prova'));
         };
         return x;
       });
@@ -263,96 +293,323 @@ if (!firebaseConfig.apiKey) {
     $('vazio').hidden = links.length > 0;
   }
 
-  /* ---------- painel ---------- */
-  function paineis(id) { for (const p of ['p-cad', 'p-lista', 'p-todos']) $(p).hidden = p !== id; if (id) $(id).scrollIntoView({ block: 'nearest' }); }
-  const pendentes = () => candidatos.filter(c => !c.enviadoEm && c.email && c.videos.length);
+  /* ---------- painel: lista ---------- */
+  // Cada candidato está em uma etapa só; a barra e os filtros contam a mesma coisa.
+  const ETAPAS = { semvideo: 'Sem vídeo', sememail: 'Falta o e-mail', pronto: 'Pronto para liberar', enviado: 'Acesso enviado' };
+  const etapa = c => c.enviadoEm ? 'enviado' : !c.videos.some(linkSeguro) ? 'semvideo' : !c.email ? 'sememail' : 'pronto';
+  const plano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const data = d => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const estado = c => c.enviadoEm ? 'Acesso enviado em ' + data(c.enviadoEm) : c.conta && etapa(c) === 'pronto' ? 'Senha gerada, falta enviar' : ETAPAS[etapa(c)];
+  const botao = (texto, classe, acao) => { const x = el('button', { type: 'button', className: classe, textContent: texto }); x.onclick = () => acao(x); return x; };
+  const icone = d => el('span', { className: 'ico', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>' });
+  const CIMA = 'M12 19V5m-6 6 6-6 6 6', BAIXO = 'M12 5v14m-6-6 6 6 6-6', SEGUE = 'm9 5 7 7-7 7';
+
+  function paineis(id) { for (const p of ['p-novo', 'p-lista', 'p-todos']) $(p).hidden = p !== id; if (id) $(id).scrollIntoView({ block: 'nearest' }); }
+  const pendentes = () => candidatos.filter(c => etapa(c) === 'pronto');
 
   function desenhar() {
-    $('n-tot').textContent = candidatos.length;
-    $('n-vid').textContent = candidatos.filter(c => c.videos.length).length;
-    $('n-env').textContent = candidatos.filter(c => c.enviadoEm).length;
-    const q = $('busca').value.trim().toLowerCase();
-    const vis = candidatos.filter(c => (c.nome + ' ' + c.email).toLowerCase().includes(q));
-    $('l-vazia').hidden = vis.length > 0;
-    $('l-vazia').textContent = candidatos.length ? 'Ninguém encontrado nesta busca.' : 'Nenhum candidato cadastrado ainda.';
-    $('lista').replaceChildren(...vis.map(cartao));
+    const conta = k => candidatos.filter(c => etapa(c) === k).length;
+    $('etapas').replaceChildren(...Object.keys(ETAPAS).filter(conta).map(k => { const i = el('i', { className: k }); i.style.flexGrow = conta(k); return i; }));
+    $('filtros').replaceChildren(...[['todos', 'Todos', candidatos.length], ...Object.entries(ETAPAS).map(([k, t]) => [k, t, conta(k)])].map(([k, t, n]) => {
+      const x = el('button', { type: 'button', className: 'filtro ' + k }, t + ' ', el('b', { textContent: n }));
+      x.setAttribute('aria-pressed', filtro === k);
+      x.onclick = () => { filtro = k; desenhar(); $('filtros').querySelector('[aria-pressed=true]').focus(); };
+      return x;
+    }));
+    const q = plano($('busca').value.trim());
+    const vis = candidatos.filter(c => (filtro === 'todos' || etapa(c) === filtro) && plano(c.nome + ' ' + c.email).includes(q));
+    $('l-vazia').hidden = vis.length > 0; $('l-cab').hidden = !vis.length;
+    $('l-vazia').textContent = !candidatos.length ? 'Nenhum candidato cadastrado ainda.' : q ? 'Ninguém encontrado nesta busca.' : 'Ninguém nesta etapa.';
+    $('lista').replaceChildren(...vis.map(c => {
+      const links = c.videos.filter(linkSeguro);
+      return el('li', {}, el('a', { href: '#c=' + c.uid },
+        el('span', { className: 'quem' }, el('b', { textContent: c.nome }), el('span', { className: 'soft', textContent: c.email || 'Sem e-mail' })),
+        el('span', { className: 'quantos', textContent: links.length ? resumo(links) : 'Nenhum vídeo' }),
+        el('span', { className: 'etapa ' + etapa(c), textContent: estado(c) }), icone(SEGUE)));
+    }));
+    if (aberto) desenharPessoa();
   }
 
-  function cartao(c) {
-    const b = (texto, classe, acao) => { const x = el('button', { type: 'button', className: classe, textContent: texto }); x.onclick = () => acao(x); return x; };
+  /* ---------- painel: página de um candidato ---------- */
+  const pessoa = () => candidatos.find(c => c.uid === aberto);
+  const noCadastro = c => doc(db, 'candidatos', c.uid);
+
+  // O endereço guarda onde a pessoa está: o botão Voltar do navegador funciona.
+  function rota() {
+    const uid = (location.hash.match(/^#c=([\w-]+)$/) || [])[1], c = candidatos.find(x => x.uid === uid);
+    const estava = aberto;
+    limpar(); tela('admin');
+    if (!c) {
+      fecharPessoa(); $('a-lista').hidden = false; $('a-pessoa').hidden = true;
+      if (estava) scrollTo(0, volta);
+      return;
+    }
+    if (!estava) volta = scrollY;
+    if (aberto !== c.uid) { fecharPessoa(); aberto = c.uid; preencher(c); }
+    $('a-lista').hidden = true; $('a-pessoa').hidden = false;
+    desenharPessoa(); scrollTo(0, 0);
+  }
+  addEventListener('hashchange', () => { if (auth.currentUser && candidatos.length) { aviso(''); rota(); } });
+
+  function fecharPessoa() {
+    aberto = null; $('f-cad').reset(); $('f-link').reset();
+    for (const i of ['f-nome', 'f-estado']) $(i).textContent = '';
+    for (const i of ['v-lista', 'v-parados', 'acesso']) $(i).replaceChildren();
+  }
+  function preencher(c) { $('c-nome').value = c.nome; $('c-email').value = c.email; mudou(); }
+  function mudou() {
+    const c = pessoa();
+    $('c-salvar').disabled = !c || ($('c-nome').value.trim() === c.nome && $('c-email').value.trim().toLowerCase() === c.email);
+  }
+  $('f-cad').oninput = mudou;
+
+  function desenharPessoa() {
+    const c = pessoa();
+    if (!c) { location.hash = ''; return; }
     const links = c.videos.filter(linkSeguro);
-    const caixa = el('div', { className: 'msg', hidden: true });
-    const abrir = () => {
-      if (!caixa.hidden) { aberto = null; caixa.hidden = true; caixa.replaceChildren(); return; }
-      aberto = c.uid;
-      const t = el('textarea', { readOnly: true, value: mensagem(c) });
-      caixa.replaceChildren(el('label', { textContent: 'Mensagem de acesso' }, t), el('div', { className: 'acts' },
-        b('Copiar mensagem', 'alt', async x => {
-          try { await navigator.clipboard.writeText(t.value); x.textContent = 'Copiado'; } catch { t.select(); aviso('Não consegui copiar. O texto está selecionado: use Ctrl+C.', true); }
-        }),
-        !c.enviadoEm && b('Marcar como enviado', 'alt', x => ocupado(x, async () => { c.enviadoEm = new Date().toISOString(); await salvarConta(c); desenhar(); }))));
-      caixa.hidden = false;
-    };
-    const quando = c.enviadoEm && new Date(c.enviadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    if (c.conta && aberto === c.uid) abrir();
-    return el('li', { className: 'vidro' },
-      el('div', { className: 'cab' },
-        el('div', {}, el('h3', { textContent: c.nome }), el('p', { className: 'soft', textContent: c.email || 'E-mail não informado' })),
-        el('div', { className: 'selos' },
-          el('span', { className: 'selo' + (links.length ? ' ok' : ''), textContent: links.length ? resumo(links) : 'Sem vídeo' }),
-          el('span', { className: 'selo' + (quando ? ' ok' : ''), textContent: quando ? 'Acesso enviado ' + quando : c.conta ? 'Senha gerada, falta enviar' : c.email ? 'Sem senha ainda' : 'Falta o e-mail' }))),
+    $('f-nome').textContent = c.nome;
+    $('f-estado').textContent = estado(c); $('f-estado').className = 'etapa ' + etapa(c);
+    $('b-ver').hidden = !links.length;
+    $('c-email').readOnly = c.conta; $('c-fixo').hidden = !c.conta;
+    mudou(); desenharVideos(c); desenharAcesso(c); desenharEnvio();
+  }
+
+  function desenharVideos(c) {
+    const tocando = $('v-lista').querySelector('.player');
+    if (tocando && $('v-lista').dataset.de === c.uid + c.videos.join()) return; // não interrompe o vídeo que está tocando
+    $('v-lista').dataset.de = c.uid + c.videos.join();
+    const mudar = (x, dados, texto) => ocupado(x, async () => { await updateDoc(noCadastro(c), dados); await carregar(); aviso(texto); });
+    $('v-lista').replaceChildren(...c.videos.map((u, i) => {
+      const certo = linkSeguro(u), toca = certo && player(u), lugar = el('div', { className: 'player', hidden: true });
+      const ordem = (para, desenho, nome) => {
+        const x = botao('', 'alt so', () => { const v = [...c.videos]; v.splice(i, 1); v.splice(para, 0, u); mudar(x, { videos: v }, 'Ordem dos vídeos salva.'); });
+        x.append(icone(desenho)); x.setAttribute('aria-label', nome + ' o vídeo ' + (i + 1)); x.title = nome; x.disabled = para < 0 || para >= c.videos.length;
+        return x;
+      };
+      return el('li', {},
+        el('div', { className: 'v-linha' },
+          el('span', { className: 'v-n', textContent: i + 1 }),
+          el('div', {}, el('b', { textContent: certo && ehPasta(u) ? 'Pasta de vídeos' : 'Vídeo ' + (i + 1) }), el('p', { className: 'soft', textContent: certo ? origem(u) : 'Link inválido' })),
+          el('div', { className: 'acts' },
+            toca && botao('Assistir', 'alt', x => {
+              if (lugar.hidden) lugar.replaceChildren(...quadro(u, 'Vídeo ' + (i + 1))); else lugar.replaceChildren();
+              lugar.hidden = !lugar.hidden; x.textContent = lugar.hidden ? 'Assistir' : 'Fechar';
+              if (lugar.hidden) lugar.classList.remove('player'); else lugar.classList.add('player');
+            }),
+            certo && el('a', { className: 'btn alt', href: certo, target: '_blank', rel: 'noopener noreferrer', textContent: 'Abrir' }),
+            c.videos.length > 1 && ordem(i - 1, CIMA, 'Subir'), c.videos.length > 1 && ordem(i + 1, BAIXO, 'Descer'),
+            botao('Tirar', 'alt mal', x => confirmar(x, 'Confirmar', () => mudar(x, { videos: arrayRemove(u) }, 'O vídeo saiu do cadastro. O arquivo continua guardado onde estava.'))))),
+        lugar);
+    }));
+    $('v-vazio').hidden = c.videos.length > 0;
+  }
+
+  // Primeiro clique pergunta, o segundo faz.
+  function confirmar(x, texto, acao) {
+    if (x.dataset.ok) return acao();
+    const era = x.textContent; x.dataset.ok = 1; x.textContent = texto;
+    setTimeout(() => { delete x.dataset.ok; x.textContent = era; }, 5000);
+  }
+
+  function desenharAcesso(c) {
+    const links = c.videos.filter(linkSeguro);
+    if (!c.conta) return $('acesso').replaceChildren(
+      el('p', { className: 'soft', textContent: c.email ? 'Este candidato ainda não consegue entrar. A senha só é criada quando você pedir.' : 'Para liberar o acesso, primeiro complete o e-mail do candidato.' }),
+      c.email ? el('div', { className: 'acts' }, botao('Gerar senha e acesso', '', x => ocupado(x, async () => {
+        await gerarAcesso(c); aberto = c.uid; history.replaceState(null, '', '#c=' + c.uid);
+        await carregar(); aviso('Login e senha de ' + c.nome + ' criados. Falta enviar.');
+      }))) : '');
+    const texto = el('textarea', { readOnly: true, value: mensagem(c) });
+    $('acesso').replaceChildren(...[
+      el('dl', {}, el('dt', { textContent: 'Login' }), el('dd', { textContent: c.email }), el('dt', { textContent: 'Senha' }), el('dd', { textContent: c.senha || 'criada pelo candidato' })),
+      !links.length && el('p', { className: 'soft', textContent: 'Ainda não há vídeo neste cadastro.' }),
       el('div', { className: 'acts' },
-        !c.conta && b('Gerar senha e acesso', '', x => ocupado(x, async () => {
-          await gerarAcesso(c); aberto = c.uid; desenhar(); aviso('Login e senha de ' + c.nome + ' criados.');
-        })),
-        c.conta && b(c.enviadoEm ? 'Reenviar acesso' : 'Enviar por e-mail', c.enviadoEm || !links.length ? 'alt' : '', x => ocupado(x, async () => {
+        botao(c.enviadoEm ? 'Reenviar por e-mail' : 'Enviar por e-mail', c.enviadoEm || !links.length ? 'alt' : '', x => ocupado(x, async () => {
           await enviar(c, await tokenGmail()); desenhar(); aviso('Acesso enviado para ' + c.email + '.');
         })),
-        links.length > 0 && b('Ver como o candidato', 'alt', () => {
-          volta = scrollY; aviso(''); mostrar(c);
-          $('previa').hidden = false; $('previa-nome').textContent = c.nome;
-          tela('candidato'); scrollTo(0, 0);
+        botao('Copiar mensagem', 'alt', async x => {
+          try { await navigator.clipboard.writeText(texto.value); x.textContent = 'Copiado'; } catch { texto.closest('details').open = true; texto.select(); aviso('Não consegui copiar. O texto está selecionado: use Ctrl+C.', true); }
         }),
-        c.conta && b('Ver login e senha', 'alt', abrir),
-        b('Editar', 'alt', () => formulario(c)),
-        b('Remover', 'alt mal', x => {
-          if (!x.dataset.ok) { x.dataset.ok = 1; x.textContent = 'Confirmar remoção'; setTimeout(() => { delete x.dataset.ok; x.textContent = 'Remover'; }, 5000); return; }
-          ocupado(x, async () => {
-            await deleteDoc(doc(db, 'candidatos', c.uid));
-            if (c.conta) await salvarConta({ ...c, enviadoEm: null });
-            if (editando === c.uid) paineis();
-            await carregar(); aviso(c.nome + ' não vê mais nenhum vídeo.');
-          });
-        })),
-      caixa);
+        !c.enviadoEm && botao('Marcar como enviado', 'alt', x => ocupado(x, async () => { await salvarConta({ ...c, enviadoEm: new Date().toISOString() }); await carregar(); }))),
+      el('details', {}, el('summary', { textContent: 'Ver a mensagem' }), texto)].filter(Boolean));
   }
 
-  function formulario(c) {
-    editando = c ? c.uid : null;
-    $('f-cad').reset();
-    if (c) { $('c-nome').value = c.nome; $('c-email').value = c.email; $('c-links').value = c.videos.join('\n'); }
-    $('c-email').readOnly = !!(c && c.conta);
-    $('f-titulo').textContent = c ? 'Editar ' + c.nome : 'Novo candidato';
-    $('c-salvar').textContent = c ? 'Salvar' : 'Cadastrar';
-    aviso(''); paineis('p-cad'); $(c ? 'c-links' : 'c-nome').focus();
-  }
-  $('b-voltar').onclick = () => { limpar(); tela('admin'); scrollTo(0, volta); };
-  $('b-novo').onclick = () => formulario();
+  $('b-ver').onclick = () => {
+    const c = pessoa(); aviso(''); mostrar(c);
+    $('previa').hidden = false; $('previa-nome').textContent = c.nome;
+    tela('candidato'); scrollTo(0, 0);
+  };
+  $('b-voltar').onclick = rota;
+  $('b-novo').onclick = () => { aviso(''); $('f-novo').reset(); paineis('p-novo'); $('n-nome').focus(); };
   $('b-lista').onclick = () => { aviso(''); paineis('p-lista'); $('l-texto').focus(); };
-  $('c-cancelar').onclick = $('l-cancelar').onclick = $('td-nao').onclick = () => paineis();
+  $('n-cancelar').onclick = $('l-cancelar').onclick = $('td-nao').onclick = () => paineis();
   $('busca').oninput = desenhar;
 
-  $('f-cad').onsubmit = ev => {
+  $('f-novo').onsubmit = ev => {
     ev.preventDefault();
-    ocupado($('c-salvar'), async () => {
-      const c = { nome: $('c-nome').value.trim(), email: $('c-email').value.trim().toLowerCase(), videos: lerLinks($('c-links').value) };
-      if (editando) { conferir(c, editando); await setDoc(doc(db, 'candidatos', editando), c); }
-      else {
-        await criar(c);
-      }
-      paineis(); await carregar(); aviso('Cadastro de ' + c.nome + ' salvo.');
+    ocupado($('n-salvar'), async () => {
+      const uid = await criar({ nome: $('n-nome').value.trim(), email: $('n-email').value.trim().toLowerCase(), videos: [] });
+      paineis(); await carregar(); location.hash = 'c=' + uid;
     });
   };
+  $('f-cad').onsubmit = ev => {
+    ev.preventDefault();
+    const c = pessoa();
+    ocupado($('c-salvar'), async () => {
+      const novo = { nome: $('c-nome').value.trim(), email: $('c-email').value.trim().toLowerCase() };
+      conferir({ ...novo, videos: [] }, c.uid);
+      await updateDoc(noCadastro(c), novo); await carregar(); aviso('Cadastro de ' + novo.nome + ' salvo.');
+    }).then(mudou);
+  };
+  $('f-link').onsubmit = ev => {
+    ev.preventDefault();
+    const c = pessoa();
+    ocupado($('v-colar'), async () => {
+      const novos = lerLinks($('v-link').value);
+      if (!novos.length) throw erro('Cole o link do vídeo.');
+      conferir({ ...c, videos: novos }, c.uid);
+      if (novos.every(u => c.videos.includes(u))) throw erro('Este link já está neste cadastro.');
+      await updateDoc(noCadastro(c), { videos: arrayUnion(...novos) });
+      $('f-link').reset(); await carregar(); aviso(novos.length > 1 ? 'Vídeos adicionados.' : 'Vídeo adicionado.');
+    });
+  };
+  $('b-remover').onclick = () => confirmar($('b-remover'), 'Confirmar remoção', () => ocupado($('b-remover'), async () => {
+    const c = pessoa();
+    if (fila.some(f => f.envio.pasta === c.pasta)) throw erro('Há vídeo sendo enviado para este candidato. Pare o envio antes de remover.');
+    await deleteDoc(noCadastro(c));
+    if (c.conta) await salvarConta({ ...c, enviadoEm: null });
+    location.hash = ''; await carregar(); aviso(c.nome + ' saiu do painel e não vê mais nenhum vídeo.');
+  }));
+
+  /* ---------- envio de vídeo ao Google Drive ---------- */
+  let tokenDoDrive = null, pedirDrive = false, trava = null;
+  const fila = [], naMao = new Map(); // naMao: arquivos escolhidos nesta visita, para continuar sem escolher de novo
+  const tamanho = n => n >= 1e9 ? (n / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
+  const donoDe = envio => candidatos.find(c => c.pasta === envio.pasta);
+
+  async function autorizarDrive() {
+    if (tokenDoDrive && tokenDoDrive.ate > Date.now()) return tokenDoDrive.token;
+    aviso('');
+    const r = await autorizar('drive', () => {
+      const p = new GoogleAuthProvider();
+      p.addScope('https://www.googleapis.com/auth/drive.file');
+      p.setCustomParameters({ prompt: pedirDrive ? 'consent' : 'select_account', ...(contaDrive.email && { login_hint: contaDrive.email }) });
+      return signInWithPopup(authDrive, p);
+    }, true);
+    const { email } = r.user, token = GoogleAuthProvider.credentialFromResult(r).accessToken;
+    signOut(authDrive).catch(() => {});
+    if (contaDrive.email && contaDrive.email !== email) throw erro('Os vídeos ficam no Google Drive de ' + contaDrive.email + '. Tente de novo e escolha essa conta.');
+    if (!contaDrive.email) {
+      $('cd-email').textContent = email; $('conta-drive').hidden = false; $('cd-sim').focus();
+      const sim = await new Promise(ok => { $('cd-sim').onclick = () => ok(true); $('cd-nao').onclick = () => ok(false); });
+      $('conta-drive').hidden = true;
+      if (!sim) throw erro('Nenhum vídeo foi enviado. Tente de novo e escolha a outra conta.');
+      contaDrive = { email }; await setDoc(doc(db, 'contas', '_drive'), contaDrive);
+    }
+    pedirDrive = false;
+    tokenDoDrive = { token, ate: Date.now() + 50 * 60000 };
+    return token;
+  }
+  async function pastaDe(c, token) {
+    const raiz = await drive.pasta(token, contaDrive.raiz, 'Concurso UFJ - Vídeos das provas');
+    if (raiz !== contaDrive.raiz) { contaDrive.raiz = raiz; await setDoc(doc(db, 'contas', '_drive'), contaDrive); }
+    const p = await drive.pasta(token, c.pasta, c.nome, raiz);
+    if (p !== c.pasta) { await updateDoc(noCadastro(c), { pasta: p }); c.pasta = p; }
+    return p;
+  }
+
+  async function receber(c, arquivos) {
+    const ruim = arquivos.find(f => !f.size || !(f.type.startsWith('video/') || /\.(mp4|mov|m4v|mkv|avi|webm|mts|m2ts|wmv|3gp)$/i.test(f.name)));
+    if (ruim) throw erro('“' + ruim.name + '” não parece um vídeo.');
+    for (const f of arquivos) {
+      if (fila.some(x => x.envio.pasta === c.pasta && drive.mesmoArquivo(x.envio, f))) throw erro('“' + f.name + '” já está sendo enviado.');
+      let envio = drive.interrompidos().find(e => e.pasta === c.pasta && drive.mesmoArquivo(e, f)), retomando = !!envio;
+      if (!envio) try {
+        const token = await autorizarDrive();
+        aviso('Preparando a pasta no Google Drive…');
+        envio = await drive.abrir(token, f, await pastaDe(c, token));
+      } catch (e) {
+        if (e.semToken) tokenDoDrive = null;
+        if (e.pedirDeNovo) pedirDrive = true;
+        throw e;
+      }
+      aviso(''); naMao.set(envio.id, f);
+      fila.push({ envio, arquivo: f, nome: c.nome, retomando, controle: new AbortController(), feito: envio.feito, ritmo: 0 });
+      if (fila.length === 1) andar(); else desenharEnvio();
+    }
+  }
+  async function andar() {
+    acordado();
+    while (fila.length) {
+      const f = fila[0]; let antes = 0, quando = Date.now();
+      desenharEnvio();
+      try {
+        await drive.enviar(f.envio, f.arquivo, f.controle.signal, (n, caiu) => {
+          const agora = Date.now(), passou = (agora - quando) / 1000;
+          if (caiu || !antes) { antes = n; quando = agora; f.ritmo = caiu ? 0 : f.ritmo; }
+          else if (passou > 2) { const v = Math.max(0, n - antes) / passou; f.ritmo = f.ritmo ? f.ritmo * .7 + v * .3 : v; antes = n; quando = agora; }
+          f.feito = n; f.caiu = caiu; barraDoEnvio();
+        }, f.retomando);
+        await carregar();
+        const c = donoDe(f.envio);
+        if (!c) throw erro('O vídeo chegou ao Google Drive, mas o cadastro de ' + f.nome + ' não existe mais.');
+        await updateDoc(noCadastro(c), { videos: arrayUnion(drive.link(f.envio.id)) });
+        drive.esquecer(f.envio.id); naMao.delete(f.envio.id);
+        aviso('O vídeo de ' + c.nome + ' foi enviado e já está no cadastro. O Google ainda vai prepará-lo, e ele pode demorar um pouco para tocar.');
+      } catch (e) { if (e.parado) aviso('Envio parado. Dá para continuar depois, de onde parou.'); else falha(e); }
+      fila.splice(fila.indexOf(f), 1);
+      await carregar().catch(falha);
+    }
+    desenharEnvio(); acordado();
+  }
+  // Enquanto envia, pede ao computador para não dormir e avisa se a aba for fechada.
+  async function acordado() {
+    try {
+      if (fila.length && !trava && document.visibilityState === 'visible') { trava = await navigator.wakeLock.request('screen'); trava.onrelease = () => { trava = null; }; }
+      else if (!fila.length && trava) await trava.release();
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', acordado);
+  addEventListener('beforeunload', ev => { if (fila.length) ev.preventDefault(); });
+
+  function barraDoEnvio() {
+    const f = fila[0]; if (!f) return;
+    const total = f.arquivo.size, falta = f.ritmo ? (total - f.feito) / f.ritmo : 0;
+    const tempo = !falta ? '' : falta < 60 ? ', falta menos de 1 minuto' : falta < 5400 ? ', faltam uns ' + Math.ceil(falta / 60) + ' minutos' : ', faltam umas ' + Math.round(falta / 3600) + ' horas';
+    $('en-barra').value = f.feito / total;
+    $('en-texto').textContent = f.caiu ? 'A conexão caiu em ' + tamanho(f.feito) + '. Continua sozinho quando a internet voltar.' : tamanho(f.feito) + ' de ' + tamanho(total) + tempo;
+  }
+  function desenharEnvio() {
+    const f = fila[0];
+    $('envio').hidden = !f; document.body.classList.toggle('enviando', !!f);
+    if (f) {
+      $('en-titulo').textContent = 'Enviando vídeo de ' + f.nome;
+      $('en-fila').textContent = 'Deixe esta aba aberta. Pode usar o painel enquanto isso.' + (fila.length > 1 ? ' Na fila: mais ' + (fila.length - 1) + '.' : '');
+      barraDoEnvio();
+    }
+    const c = pessoa(); if (!c) return;
+    const parados = c.pasta ? drive.interrompidos().filter(e => e.pasta === c.pasta && !fila.some(x => x.envio.id === e.id)) : [];
+    $('v-parados').replaceChildren(...parados.map(e => el('li', {},
+      el('div', {}, el('b', { textContent: 'Envio parado em ' + Math.floor(e.feito / e.tamanho * 100) + '%' }), el('p', { className: 'soft', textContent: e.nome + ', ' + tamanho(e.tamanho) })),
+      el('div', { className: 'acts' },
+        botao('Continuar', '', x => {
+          const f = naMao.get(e.id);
+          if (f) return ocupado(x, () => receber(c, [f]));
+          aviso('Escolha de novo o arquivo “' + e.nome + '”. O envio continua de onde parou.'); $('v-arquivo').click();
+        }),
+        botao('Descartar', 'alt mal', x => confirmar(x, 'Confirmar', () => { drive.esquecer(e.id); naMao.delete(e.id); desenharEnvio(); }))))));
+  }
+  $('en-parar').onclick = () => fila[0] && fila[0].controle.abort();
+  $('v-enviar').onclick = () => $('v-arquivo').click();
+  $('v-arquivo').onchange = () => {
+    const l = [...$('v-arquivo').files]; $('v-arquivo').value = '';
+    if (l.length) ocupado($('v-enviar'), () => receber(pessoa(), l));
+  };
+  const solta = $('s-videos');
+  for (const t of ['dragover', 'drop']) addEventListener(t, ev => { if ([...ev.dataTransfer.types].includes('Files')) ev.preventDefault(); }); // soltar fora do lugar não troca de página
+  solta.addEventListener('dragover', () => solta.classList.add('sobre'));
+  for (const t of ['dragleave', 'drop']) solta.addEventListener(t, () => solta.classList.remove('sobre'));
+  solta.addEventListener('drop', ev => { const l = [...ev.dataTransfer.files]; if (l.length && pessoa()) ocupado($('v-enviar'), () => receber(pessoa(), l)); });
 
   $('f-lista').onsubmit = ev => {
     ev.preventDefault();
@@ -368,7 +625,7 @@ if (!firebaseConfig.apiKey) {
           if (ja) {
             conferir(c, ja.uid);
             const dados = { nome: c.nome, email: c.email || ja.email, videos: c.videos.length ? c.videos : ja.videos };
-            await setDoc(doc(db, 'candidatos', ja.uid), dados); Object.assign(ja, dados); mudou++;
+            await updateDoc(doc(db, 'candidatos', ja.uid), dados); Object.assign(ja, dados); mudou++;
           } else { await criar(c); novos++; }
         } catch (e) { console.error(e); sobra.push([l, erroTexto(e)]); }
       }
@@ -411,16 +668,19 @@ if (!firebaseConfig.apiKey) {
     const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
     try { await signInWithPopup(auth, p); } catch (e) { if (!/popup-closed|cancelled-popup/.test(e.code)) throw e; }
   });
-  $('sair').onclick = () => { guardar(null); signOut(auth); };
+  $('sair').onclick = () => {
+    if (fila.length) return aviso('Há vídeo sendo enviado. Espere terminar ou pare o envio antes de sair.', true);
+    guardar(null); signOut(auth);
+  };
 
   onAuthStateChanged(auth, async user => {
-    candidatos = []; gmail = editando = aberto = null;
-    $('lista').replaceChildren(); limpar(); $('td-texto').textContent = $('f-titulo').textContent = '';
-    $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-cad').reset(); paineis();
-    if (!user) return tela('login');
+    candidatos = []; gmail = aberto = tokenDoDrive = null; filtro = 'todos'; contaDrive = {};
+    $('lista').replaceChildren(); limpar(); fecharPessoa(); $('td-texto').textContent = '';
+    $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-novo').reset(); paineis();
+    if (!user) { history.replaceState(null, '', location.pathname); return tela('login'); }
     tela('carregando'); aviso('');
     try {
-      try { await carregar(); $('remetente').textContent = 'Os e-mails saem de ' + user.email + '.'; return tela('admin'); }
+      try { await carregar(); $('remetente').textContent = 'Os e-mails saem de ' + user.email + '.'; rota(); return; }
       catch (e) { if (e.code !== 'permission-denied') throw e; }
       const d = await getDoc(doc(db, 'candidatos', user.uid));
       if (!d.exists()) { await signOut(auth); return aviso('Esta conta (' + user.email + ') não tem acesso a nenhum vídeo.', true); }
