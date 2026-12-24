@@ -152,10 +152,12 @@ if (!firebaseConfig.apiKey) {
 
   /* ---------- dados (candidatos: lido pelo próprio candidato; contas: só a comissão) ---------- */
   let contaDrive = {}; // contas/_drive: de quem é o Drive dos vídeos e qual é a pasta principal
+  let contaEnvio = {}; // contas/_envio: conta que envia todos os e-mails e o endereço do script dela (envio-ufj.gs)
+  const remetente = () => contaEnvio.url ? contaEnvio.email : auth.currentUser.email;
   async function carregar() {
     const [r, k] = await Promise.all([getDocs(collection(db, 'candidatos')), getDocs(collection(db, 'contas'))]);
     const contas = Object.fromEntries(k.docs.map(d => [d.id, d.data()]));
-    contaDrive = contas._drive || {};
+    contaDrive = contas._drive || {}; contaEnvio = contas._envio || {};
     candidatos = r.docs.map(d => {
       const c = d.data(), a = contas[c.email] || {};
       const conta = a.uid === d.id;
@@ -204,7 +206,7 @@ if (!firebaseConfig.apiKey) {
     Object.assign(c, { uid: a.uid, conta: true, senha: a.senha || null, enviadoEm: a.enviadoEm || null });
   }
 
-  /* ---------- envio pelo Gmail de quem está logado ---------- */
+  /* ---------- envio pela conta fixa ou, sem ela, pelo Gmail de quem está logado ---------- */
   // A permissão vale por cerca de 1 hora e sobrevive a recarregar a página: depois dela, cada envio é um clique.
   const CHAVE = 'gmail-envio';
   function guardar(g) { gmail = g; try { g ? sessionStorage.setItem(CHAVE, JSON.stringify(g)) : sessionStorage.removeItem(CHAVE); } catch {} }
@@ -236,7 +238,24 @@ if (!firebaseConfig.apiKey) {
       }
     } finally { $('espera').hidden = true; }
   }
+  const FALHAS = {
+    permissao: 'Sua entrada no painel não foi aceita para enviar. Saia, entre de novo e tente outra vez.',
+    cadastro: 'Este e-mail não está cadastrado no painel. O e-mail não saiu.',
+    limite: 'O limite de e-mails de hoje foi atingido. Tente de novo amanhã.'
+  };
+  // Se falhar, não troca de remetente: avisa, para nada sair de outra conta.
+  async function enviarPelaConta(c) {
+    const naoSei = 'Não consegui confirmar o envio por ' + contaEnvio.email + '. Veja se chegou antes de reenviar.';
+    let r;
+    try { // text/plain evita a consulta prévia do navegador, que o Apps Script não responde
+      const login = await auth.currentUser.getIdToken();
+      r = await (await fetch(contaEnvio.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({ login, para: c.email, assunto: ASSUNTO, corpo: mensagem(c) }) })).json();
+    } catch (e) { console.error(e); throw erro(naoSei); }
+    if (r.resultado !== 'ok') throw erro(FALHAS[r.resultado] || naoSei);
+  }
   async function tokenGmail() {
+    if (contaEnvio.url) return null;
     if (guardado()) return gmail.token;
     aviso('');
     const r = await autorizar('gmail', () => {
@@ -251,6 +270,11 @@ if (!firebaseConfig.apiKey) {
   }
   async function enviar(c, token) {
     if (!c.conta) await gerarAcesso(c);
+    if (contaEnvio.url) await enviarPelaConta(c); else await enviarPeloGmail(c, token);
+    c.enviadoEm = new Date().toISOString();
+    await salvarConta(c);
+  }
+  async function enviarPeloGmail(c, token) {
     const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
       method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ raw: mime(c.email, ASSUNTO, mensagem(c)) })
@@ -260,8 +284,6 @@ if (!firebaseConfig.apiKey) {
       guardar(null); pedirDeNovo = r.status === 403;
       throw erro(r.status === 403 ? 'O Gmail não autorizou o envio. Tente de novo e marque a permissão de enviar e-mails. Se continuar, copie a mensagem de acesso.' : 'O Gmail recusou o envio (' + r.status + ').');
     }
-    c.enviadoEm = new Date().toISOString();
-    await salvarConta(c);
   }
 
   /* ---------- página do candidato ---------- */
@@ -778,7 +800,7 @@ if (!firebaseConfig.apiKey) {
     if (!p.length) return aviso(sem ? 'Nada pronto para enviar. Sem e-mail ou sem vídeo: ' + sem + '.' : 'Nenhum acesso pendente.');
     aviso('');
     $('td-titulo').textContent = 'Enviar o acesso por e-mail: ' + p.length;
-    $('td-texto').textContent = p.map(c => c.nome).join(', ') + '. Sai do Gmail ' + auth.currentUser.email + '.' + (sem ? ' Quem ainda não tem senha recebe uma agora. Ficam de fora, sem e-mail ou sem vídeo: ' + sem + '.' : '');
+    $('td-texto').textContent = p.map(c => c.nome).join(', ') + '. Sai do e-mail ' + remetente() + '.' + (sem ? ' Quem ainda não tem senha recebe uma agora. Ficam de fora, sem e-mail ou sem vídeo: ' + sem + '.' : '');
     paineis('p-todos');
   };
   $('td-sim').onclick = () => ocupado($('td-sim'), async () => {
@@ -811,13 +833,13 @@ if (!firebaseConfig.apiKey) {
   };
 
   onAuthStateChanged(auth, async user => {
-    candidatos = []; gmail = aberto = tokenDoDrive = null; filtro = 'todos'; contaDrive = {};
+    candidatos = []; gmail = aberto = tokenDoDrive = null; filtro = 'todos'; contaDrive = {}; contaEnvio = {};
     $('lista').replaceChildren(); limpar(); fecharPessoa(); $('td-texto').textContent = '';
     $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-novo').reset(); paineis();
     if (!user) { history.replaceState(null, '', location.pathname); return tela('login'); }
     tela('carregando'); aviso('');
     try {
-      try { await carregar(); $('remetente').textContent = 'Os e-mails saem de ' + user.email + '.'; rota(); return; }
+      try { await carregar(); $('remetente').textContent = 'Os e-mails saem de ' + remetente() + '.'; rota(); return; }
       catch (e) { if (e.code !== 'permission-denied') throw e; }
       const d = await getDoc(doc(db, 'candidatos', user.uid));
       if (!d.exists()) { await signOut(auth); return aviso('Esta conta (' + user.email + ') não tem acesso a nenhum vídeo.', true); }
