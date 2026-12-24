@@ -66,7 +66,38 @@ if (!firebaseConfig.apiKey) {
   // Segunda conexão, para criar contas sem derrubar o login da comissão.
   const authCad = initializeAuth(initializeApp(firebaseConfig, 'cadastro'), { persistence: inMemoryPersistence });
 
-  const convite = email => sendPasswordResetEmail(auth, email, { url: SITE });
+  const novaSenha = email => sendPasswordResetEmail(auth, email, { url: SITE });
+
+  function gerarSenha() {
+    const letras = 'abcdefghjkmnpqrstuvwxyz23456789', n = [];
+    while (n.length < 12) { const b = crypto.getRandomValues(new Uint8Array(1))[0]; if (b < 248) n.push(letras[b % 31]); }
+    return n.join('').replace(/(.{4})(?=.)/g, '$1-');
+  }
+  function mostrarConvite(nome, email, senha) {
+    $('v-titulo').textContent = 'Envie o acesso para ' + nome;
+    $('v-texto').value = `Olá, ${nome}.
+
+O vídeo da sua prova no concurso da UFJ está disponível em uma página com acesso individual.
+
+Página: ${SITE}
+Login: ${email}
+Senha: ${senha}
+
+O acesso é pessoal. A página é temporária e ficará no ar por tempo limitado.
+
+Se perder a senha, use a opção "Esqueci a senha" na própria página.
+
+Comissão do Concurso UFJ`;
+    $('v-gmail').href = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(email) + '&su=' + encodeURIComponent('Concurso UFJ: acesso ao vídeo da sua prova');
+    $('convite').hidden = false;
+    $('convite').scrollIntoView();
+  }
+  function fecharConvite() { $('v-texto').value = $('v-titulo').textContent = ''; $('v-gmail').removeAttribute('href'); $('convite').hidden = true; $('v-copiar').textContent = 'Copiar mensagem'; }
+  $('v-fechar').onclick = fecharConvite;
+  $('v-copiar').onclick = async () => {
+    try { await navigator.clipboard.writeText($('v-texto').value); $('v-copiar').textContent = 'Copiado'; }
+    catch { $('v-texto').select(); aviso('Não consegui copiar. O texto está selecionado: use Ctrl+C.', true); }
+  };
 
   async function carregar() {
     const r = await getDocs(collection(db, 'candidatos'));
@@ -88,7 +119,7 @@ if (!firebaseConfig.apiKey) {
         el('div', { className: 'acts' },
           ...c.videos.filter(linkSeguro).map((u, i) => el('a', { className: 'btn', href: linkSeguro(u), target: '_blank', rel: 'noopener noreferrer', textContent: 'Vídeo ' + (i + 1) })),
           b('Editar', 'alt', () => editar(c)),
-          b('Reenviar convite', 'alt', x => ocupado(x, async () => { await convite(c.email); aviso('Convite enviado para ' + c.email + '.'); })),
+          b('Enviar link de nova senha', 'alt', x => ocupado(x, async () => { await novaSenha(c.email); aviso('Link para criar nova senha enviado para ' + c.email + '. Pode cair no spam.'); })),
           remover));
     }));
   }
@@ -98,7 +129,7 @@ if (!firebaseConfig.apiKey) {
     $('f-cad').reset();
     $('c-email').readOnly = false;
     $('f-titulo').textContent = 'Cadastrar candidato';
-    $('c-salvar').textContent = 'Cadastrar e enviar convite';
+    $('c-salvar').textContent = 'Cadastrar e gerar senha';
     $('c-cancelar').hidden = true;
   }
   function editar(c) {
@@ -116,6 +147,7 @@ if (!firebaseConfig.apiKey) {
   $('f-cad').onsubmit = ev => {
     ev.preventDefault();
     ocupado($('c-salvar'), async () => {
+      if (!editando && !$('convite').hidden) return aviso('Envie primeiro o acesso do candidato anterior e clique em “Já enviei”.', true);
       const nome = $('c-nome').value.trim(), email = $('c-email').value.trim().toLowerCase();
       const videos = [...new Set($('c-links').value.split(/\s+/).filter(Boolean))];
       const ruim = videos.find(v => !linkSeguro(v));
@@ -130,9 +162,9 @@ if (!firebaseConfig.apiKey) {
       if (candidatos.some(c => c.email === email)) return aviso('Este e-mail já está cadastrado. Use “Editar”.', true);
 
       const conta = await getDoc(doc(db, 'contas', email));
-      let uid = conta.exists() ? conta.data().uid : null;
+      let uid = conta.exists() ? conta.data().uid : null, senha = null;
       if (!uid) {
-        const senha = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))) + 'aA1!';
+        senha = gerarSenha();
         const { user } = await createUserWithEmailAndPassword(authCad, email, senha);
         uid = user.uid;
         try { await setDoc(doc(db, 'contas', email), { uid }); } catch (e) { await user.delete(); throw e; }
@@ -140,8 +172,8 @@ if (!firebaseConfig.apiKey) {
       }
       await setDoc(doc(db, 'candidatos', uid), { nome, email, videos });
       limpar(); await carregar();
-      try { await convite(email); } catch (e) { console.error(e); return aviso(nome + ' foi cadastrado, mas o convite não saiu. Use “Reenviar convite”. (' + e.code + ')', true); }
-      aviso(nome + ' foi cadastrado e o convite saiu para ' + email + '.');
+      if (senha) { aviso(''); mostrarConvite(nome, email, senha); }
+      else { await novaSenha(email); aviso(nome + ' já tinha uma conta. O acesso voltou e um link para criar nova senha saiu para ' + email + '.'); }
     });
   };
 
@@ -152,8 +184,8 @@ if (!firebaseConfig.apiKey) {
   $('esqueci').onclick = () => {
     if (!$('email').reportValidity()) return;
     ocupado($('esqueci'), async () => {
-      await convite($('email').value.trim());
-      aviso('Se este e-mail estiver cadastrado, o link para criar a senha chega em alguns minutos. Confira também o spam.');
+      await novaSenha($('email').value.trim());
+      aviso('Se este e-mail estiver cadastrado, o link para criar outra senha chega em alguns minutos. Confira também o spam.');
     });
   };
   $('google').onclick = () => ocupado($('google'), async () => {
@@ -164,7 +196,7 @@ if (!firebaseConfig.apiKey) {
   $('sair').onclick = () => signOut(auth);
 
   onAuthStateChanged(auth, async user => {
-    candidatos = []; $('lista').replaceChildren(); $('meus').replaceChildren(); $('senha').value = ''; limpar();
+    candidatos = []; $('lista').replaceChildren(); $('meus').replaceChildren(); $('senha').value = ''; limpar(); fecharConvite();
     if (!user) return tela('login');
     tela('carregando'); aviso('');
     try {

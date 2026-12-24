@@ -29,6 +29,7 @@ label{display:grid;gap:6px;font-weight:600}
 label small{font-weight:400;color:var(--soft)}
 input,textarea{font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:6px;padding:11px 12px;width:100%}
 textarea{min-height:110px;resize:vertical}
+#v-texto{min-height:270px;font-weight:400}
 input[readonly]{background:var(--tint)}
 button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--on);font:600 16px Archivo,Arial,sans-serif;text-decoration:none;cursor:pointer}
 button:hover,.btn:hover{text-decoration:underline}
@@ -58,9 +59,9 @@ hr{border:0;border-top:1px solid var(--line);margin:28px 0;max-width:460px}
 <form id="f-login">
 <label>E-mail<input id="email" type="email" autocomplete="username" required></label>
 <label>Senha<input id="senha" type="password" autocomplete="current-password" required></label>
-<div class="acts"><button>Entrar</button><button class="alt" id="esqueci" type="button">Criar ou trocar senha</button></div>
+<div class="acts"><button>Entrar</button><button class="alt" id="esqueci" type="button">Esqueci a senha</button></div>
 </form>
-<p class="soft">No primeiro acesso, escreva seu e-mail e use “Criar ou trocar senha”. O link chega no e-mail da sua inscrição.</p>
+<p class="soft">O login e a senha foram enviados pela comissão para o seu e-mail. Se perdeu a senha, escreva o e-mail e use “Esqueci a senha”.</p>
 <hr>
 <button class="alt" id="google" type="button">Comissão: entrar com Google</button>
 </section>
@@ -78,8 +79,14 @@ hr{border:0;border-top:1px solid var(--line);margin:28px 0;max-width:460px}
 <label>Nome<input id="c-nome" required autocomplete="off"></label>
 <label>E-mail<input id="c-email" type="email" required autocomplete="off"></label>
 <label>Links dos vídeos<small>Um link por linha, do OneDrive ou do Google Drive. Pode deixar vazio e completar depois.</small><textarea id="c-links" spellcheck="false"></textarea></label>
-<div class="acts"><button id="c-salvar">Cadastrar e enviar convite</button><button class="alt" id="c-cancelar" type="button" hidden>Cancelar</button></div>
+<div class="acts"><button id="c-salvar">Cadastrar e gerar senha</button><button class="alt" id="c-cancelar" type="button" hidden>Cancelar</button></div>
 </form>
+</div>
+<div class="box" id="convite" hidden>
+<h2 id="v-titulo"></h2>
+<p>Copie agora: a senha não fica guardada e não aparece de novo.</p>
+<label>Mensagem para o candidato<textarea id="v-texto" readonly></textarea></label>
+<div class="acts"><button id="v-copiar" type="button">Copiar mensagem</button><a class="btn alt" id="v-gmail" target="_blank" rel="noopener noreferrer">Abrir e-mail no Gmail</a><button class="alt" id="v-fechar" type="button">Já enviei</button></div>
 </div>
 <h2 id="total"></h2>
 <ul id="lista"></ul>
