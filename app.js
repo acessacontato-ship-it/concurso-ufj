@@ -318,7 +318,7 @@ if (!firebaseConfig.apiKey) {
       });
       $('palco').replaceChildren(...[
         tocam.length > 1 && el('div', { className: 'acts abas' }, ...abas),
-        el('p', { className: 'soft', textContent: (tocam.length > 1 ? 'Os vídeos são longos e podem' : 'O vídeo é longo e pode') + ' demorar para carregar. Depois de apertar o play, espere até 2 minutos.' }), caixa,
+        el('p', { className: 'soft', textContent: (tocam.length > 1 ? 'Os vídeos são longos e podem' : 'O vídeo é longo e pode') + ' demorar para carregar. Depois de apertar o play, espere até 2 minutos. Ele começa com som: para tirar, clique no alto-falante do vídeo.' }), caixa,
         el('p', { className: 'soft' }, 'O vídeo não apareceu em 2 minutos? ', fora, '.')].filter(Boolean));
       $('palco').hidden = false;
       abas[0].click();
