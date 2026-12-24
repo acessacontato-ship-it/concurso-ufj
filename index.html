@@ -181,6 +181,18 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation:none}
 @media(max-width:800px){.entrada h1{font-size:clamp(30px,10vw,52px)}.entrada{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:14px}.entrada .lead{max-width:36ch;margin-top:14px}.passos{grid-template-columns:minmax(0,1fr);gap:22px}.passos li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 16px}.passos svg{grid-row:1/3;margin:0}.logo{width:176px}}
 @media(max-width:520px){.num b{font-size:28px}.num div{padding:13px 12px}.num span{font-size:14px;line-height:1.25;display:block}}
 </style>
+<style>
+#previa{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;border-radius:22px;padding:14px 18px;margin-bottom:26px}
+#palco{margin-top:24px;display:grid;gap:14px}
+.player{position:relative;aspect-ratio:16/9;max-height:78vh;border-radius:24px;overflow:hidden;background:#0b1526;box-shadow:0 30px 70px -28px rgba(15,35,71,.65)}
+.player p{position:absolute;inset:0;display:grid;place-items:center;color:#d5deee}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.abas button{min-height:46px}
+.abas [aria-pressed=true]{background:var(--azul);color:#fff;box-shadow:0 10px 22px -10px rgba(23,66,135,.7)}
+#palco a{color:var(--azul);font-weight:600}
+#palco .soft{width:fit-content;padding:12px 18px;border-radius:18px;background:rgba(255,255,255,.88)}
+@media(max-width:600px){.player{border-radius:18px;margin:0 -6px}}
+</style>
 </head>
 <body>
 <div class="fundo" aria-hidden="true">
@@ -217,14 +229,16 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation:none}
 <ol class="passos">
 <li><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="9" width="38" height="27" rx="7" fill="#1988c4"/><path class="aba" d="M6 14l16 12 16-12" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Abra o e-mail da comissão</h3><p>O login e a senha chegam no <span class="nb">e-mail</span> da sua inscrição. Se não achar, veja no spam.</p></li>
 <li><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="7" y="19" width="30" height="21" rx="7" fill="#174287"/><path class="arco" d="M14 21v-7a8 8 0 0116 0v7" fill="none" stroke="#174287" stroke-width="4"/><circle cx="22" cy="28" r="3.4" fill="#f7a70a"/><path d="M22 29v5" stroke="#f7a70a" stroke-width="3" stroke-linecap="round"/></svg><h3>Entre nesta página</h3><p>Copie a senha como ela veio, com os traços. O acesso é individual.</p></li>
-<li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="#79ac2b"/><path class="toca" d="M18 14.5v15l12-7.5z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><h3>Assista ao seu vídeo</h3><p>Ele abre em outra aba, no OneDrive ou no Google Drive. Não precisa ter conta neles.</p></li>
+<li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="#79ac2b"/><path class="toca" d="M18 14.5v15l12-7.5z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><h3>Assista ao seu vídeo</h3><p>O vídeo toca na própria página, depois que você entra. Não precisa ter conta em outro site.</p></li>
 </ol>
 </div>
 <div class="pe"><p class="soft">Página temporária, disponível por tempo limitado.</p><button class="txt" id="google" type="button">Sou da comissão</button></div>
 </section>
 
 <section id="t-candidato" hidden>
+<div id="previa" class="vidro" hidden><p>Você está vendo a página como <b id="previa-nome"></b> vê.</p><button id="b-voltar" type="button">Voltar ao painel</button></div>
 <h1 id="ola"></h1>
+<div id="palco" hidden></div>
 <ul id="meus"></ul>
 <p class="soft" id="vazio" style="margin-top:20px">Seu vídeo ainda não foi liberado. Volte mais tarde.</p>
 </section>
@@ -247,7 +261,7 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation:none}
 <h2 id="f-titulo">Novo candidato</h2>
 <form id="f-cad">
 <label>Nome<input id="c-nome" required autocomplete="off"></label>
-<label>Links dos vídeos<small>Um por linha, quantos precisar. Pode ser do OneDrive ou do Google Drive.</small><textarea id="c-links" spellcheck="false"></textarea></label>
+<label>Links dos vídeos<small>Um por linha, quantos precisar. No OneDrive, clique com o botão direito no vídeo, escolha “Inserir” e cole aqui o código. No Google Drive, cole o link do vídeo.</small><textarea id="c-links" spellcheck="false"></textarea></label>
 <label>E-mail<small>É o login do candidato. Pode completar depois.</small><input id="c-email" type="email" autocomplete="off"></label>
 <div class="acts"><button id="c-salvar">Cadastrar</button><button class="alt" id="c-cancelar" type="button">Cancelar</button></div>
 </form>
@@ -298,6 +312,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation:none}
   }, { passive: true });
 })();
 </script>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

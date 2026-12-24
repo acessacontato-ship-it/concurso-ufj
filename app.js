@@ -11,7 +11,7 @@ import { firebaseConfig } from './config.js';
 const $ = id => document.getElementById(id);
 const SITE = location.origin + location.pathname;
 const EMAIL = /^[^\s@;,<>"]+@[^\s@;,<>"]+\.[^\s@;,<>"]+$/;
-let candidatos = [], editando = null, gmail = null, aberto = null;
+let candidatos = [], editando = null, gmail = null, aberto = null, volta = 0;
 
 /* ---------- tela ---------- */
 function tela(nome) {
@@ -63,6 +63,22 @@ function origem(u) {
   return h;
 }
 
+// Endereço do player que toca dentro da página, sem mostrar as pastas do drive.
+function player(u) {
+  const x = new URL(u), g = x.pathname.match(/^\/file\/d\/([\w-]+)/);
+  if (x.hostname === '1drv.ms' && /^\/[uv]\/c\/[^/]+\/IQ[Q-T]/.test(x.pathname)) return x.href;
+  if (x.hostname === 'drive.google.com' && g) {
+    const k = x.searchParams.get('resourcekey');
+    return 'https://drive.google.com/file/d/' + g[1] + '/preview' + (k ? '?resourcekey=' + encodeURIComponent(k) : '');
+  }
+  return null;
+}
+// Aceita links soltos ou o código <iframe> copiado em "Inserir", no OneDrive.
+const lerLinks = t => [...new Set(t.replace(/<iframe[^>]*?src="([^"]+)"[^>]*>(\s*<\/iframe>)?/gi, ' $1 ').replace(/&amp;/g, '&').split(/\s+/).filter(Boolean))];
+const resumo = links => {
+  const v = links.filter(u => !ehPasta(u)), p = links.filter(ehPasta), onde = l => [...new Set(l.map(origem))].join(' e ');
+  return [v.length && v.length + (v.length > 1 ? ' vídeos, ' : ' vídeo, ') + onde(v), p.length && 'Pasta no ' + onde(p)].filter(Boolean).join(' + ');
+};
 const ehPasta = u => /\/f\/|\/folders\//.test(new URL(u).pathname);
 
 /* ---------- mensagem de acesso ---------- */
@@ -178,6 +194,47 @@ if (!firebaseConfig.apiKey) {
     await salvarConta(c);
   }
 
+  /* ---------- página do candidato ---------- */
+  function limpar() {
+    $('previa').hidden = true; $('ola').textContent = $('previa-nome').textContent = '';
+    $('palco').hidden = true; $('palco').replaceChildren(); $('meus').replaceChildren();
+  }
+  function mostrar(c) {
+    limpar();
+    const links = c.videos.filter(linkSeguro), tocam = links.filter(player), outros = links.filter(u => !player(u));
+    $('ola').textContent = 'Olá, ' + c.nome;
+    if (tocam.length) {
+      const caixa = el('div', { className: 'player' });
+      const fora = el('a', { target: '_blank', rel: 'noopener noreferrer', textContent: 'Abra em outra aba' });
+      const abas = tocam.map((u, i) => {
+        const x = el('button', { type: 'button', className: 'alt', textContent: 'Vídeo ' + (i + 1) });
+        x.onclick = () => {
+          abas.forEach(o => o.setAttribute('aria-pressed', o === x));
+          const f = el('iframe', { title: 'Vídeo ' + (i + 1) + ' da prova', allowFullscreen: true, allow: 'fullscreen; autoplay; encrypted-media' });
+          // Sem allow-popups: o player não abre o OneDrive nem o Google Drive.
+          f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');
+          f.referrerPolicy = 'strict-origin-when-cross-origin';
+          f.src = fora.href = player(u);
+          caixa.replaceChildren(el('p', { textContent: 'Carregando o vídeo…' }), f);
+        };
+        return x;
+      });
+      $('palco').replaceChildren(...[
+        tocam.length > 1 && el('div', { className: 'acts abas' }, ...abas), caixa,
+        el('p', { className: 'soft' }, 'O vídeo não apareceu em 30 segundos? ', fora, '.')].filter(Boolean));
+      $('palco').hidden = false;
+      abas[0].click();
+    }
+    $('meus').replaceChildren(...outros.map((u, i) => {
+      const a = el('a', { className: 'vidro', href: linkSeguro(u), target: '_blank', rel: 'noopener noreferrer' },
+        el('span', { className: 'play', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>' }),
+        el('div', {}, el('h3', { textContent: (ehPasta(u) ? 'Ver meus vídeos' : 'Assistir ao vídeo') + (outros.length > 1 ? ', parte ' + (i + 1) : '') }),
+          el('p', { className: 'soft', textContent: 'Abre em outra aba, no ' + origem(u) + '.' })));
+      return el('li', {}, a);
+    }));
+    $('vazio').hidden = links.length > 0;
+  }
+
   /* ---------- painel ---------- */
   function paineis(id) { for (const p of ['p-cad', 'p-lista', 'p-todos']) $(p).hidden = p !== id; if (id) $(id).scrollIntoView({ block: 'nearest' }); }
   const pendentes = () => candidatos.filter(c => !c.enviadoEm && c.email && c.videos.length);
@@ -214,7 +271,7 @@ if (!firebaseConfig.apiKey) {
       el('div', { className: 'cab' },
         el('div', {}, el('h3', { textContent: c.nome }), el('p', { className: 'soft', textContent: c.email || 'E-mail não informado' })),
         el('div', { className: 'selos' },
-          el('span', { className: 'selo' + (links.length ? ' ok' : ''), textContent: links.length ? links.map(u => (ehPasta(u) ? 'Pasta no ' : 'Vídeo no ') + origem(u)).join(' + ') : 'Sem vídeo' }),
+          el('span', { className: 'selo' + (links.length ? ' ok' : ''), textContent: links.length ? resumo(links) : 'Sem vídeo' }),
           el('span', { className: 'selo' + (quando ? ' ok' : ''), textContent: quando ? 'Acesso enviado ' + quando : c.conta ? 'Senha gerada, falta enviar' : c.email ? 'Sem senha ainda' : 'Falta o e-mail' }))),
       el('div', { className: 'acts' },
         !c.conta && b('Gerar senha e acesso', '', x => ocupado(x, async () => {
@@ -223,7 +280,11 @@ if (!firebaseConfig.apiKey) {
         c.conta && b(c.enviadoEm ? 'Reenviar acesso' : 'Enviar por e-mail', c.enviadoEm || !links.length ? 'alt' : '', x => ocupado(x, async () => {
           await enviar(c, await tokenGmail()); desenhar(); aviso('Acesso enviado para ' + c.email + '.');
         })),
-        ...links.map((u, i) => el('a', { className: 'btn alt', href: linkSeguro(u), target: '_blank', rel: 'noopener noreferrer', textContent: (ehPasta(u) ? 'Abrir pasta' : 'Abrir vídeo') + (links.length > 1 ? ' ' + (i + 1) : '') })),
+        links.length > 0 && b('Ver como o candidato', 'alt', () => {
+          volta = scrollY; aviso(''); mostrar(c);
+          $('previa').hidden = false; $('previa-nome').textContent = c.nome;
+          tela('candidato'); scrollTo(0, 0);
+        }),
         c.conta && b('Ver login e senha', 'alt', abrir),
         b('Editar', 'alt', () => formulario(c)),
         b('Remover', 'alt mal', x => {
@@ -247,6 +308,7 @@ if (!firebaseConfig.apiKey) {
     $('c-salvar').textContent = c ? 'Salvar' : 'Cadastrar';
     aviso(''); paineis('p-cad'); $(c ? 'c-links' : 'c-nome').focus();
   }
+  $('b-voltar').onclick = () => { limpar(); tela('admin'); scrollTo(0, volta); };
   $('b-novo').onclick = () => formulario();
   $('b-lista').onclick = () => { aviso(''); paineis('p-lista'); $('l-texto').focus(); };
   $('c-cancelar').onclick = $('l-cancelar').onclick = $('td-nao').onclick = () => paineis();
@@ -255,7 +317,7 @@ if (!firebaseConfig.apiKey) {
   $('f-cad').onsubmit = ev => {
     ev.preventDefault();
     ocupado($('c-salvar'), async () => {
-      const c = { nome: $('c-nome').value.trim(), email: $('c-email').value.trim().toLowerCase(), videos: [...new Set($('c-links').value.split(/\s+/).filter(Boolean))] };
+      const c = { nome: $('c-nome').value.trim(), email: $('c-email').value.trim().toLowerCase(), videos: lerLinks($('c-links').value) };
       if (editando) { conferir(c, editando); await setDoc(doc(db, 'candidatos', editando), c); }
       else {
         await criar(c);
@@ -325,7 +387,7 @@ if (!firebaseConfig.apiKey) {
 
   onAuthStateChanged(auth, async user => {
     candidatos = []; gmail = editando = aberto = null;
-    $('lista').replaceChildren(); $('meus').replaceChildren(); $('ola').textContent = $('td-texto').textContent = $('f-titulo').textContent = '';
+    $('lista').replaceChildren(); limpar(); $('td-texto').textContent = $('f-titulo').textContent = '';
     $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-cad').reset(); paineis();
     if (!user) return tela('login');
     tela('carregando'); aviso('');
@@ -334,16 +396,7 @@ if (!firebaseConfig.apiKey) {
       catch (e) { if (e.code !== 'permission-denied') throw e; }
       const d = await getDoc(doc(db, 'candidatos', user.uid));
       if (!d.exists()) { await signOut(auth); return aviso('Esta conta (' + user.email + ') não tem acesso a nenhum vídeo.', true); }
-      const c = d.data(), links = c.videos.filter(linkSeguro);
-      $('ola').textContent = 'Olá, ' + c.nome;
-      $('meus').replaceChildren(...links.map((u, i) => {
-        const a = el('a', { className: 'vidro', href: linkSeguro(u), target: '_blank', rel: 'noopener noreferrer' },
-          el('span', { className: 'play', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>' }),
-          el('div', {}, el('h3', { textContent: ehPasta(u) ? 'Ver meus vídeos' + (links.length > 1 ? ', parte ' + (i + 1) : '') : links.length > 1 ? 'Assistir ao vídeo ' + (i + 1) : 'Assistir ao vídeo da prova' }),
-            el('p', { className: 'soft', textContent: ehPasta(u) ? 'A pasta com os vídeos da sua prova abre em outra aba, no ' + origem(u) + '.' : 'Abre em outra aba, no ' + origem(u) + '.' })));
-        return el('li', {}, a);
-      }));
-      $('vazio').hidden = links.length > 0;
+      mostrar(d.data());
       tela('candidato');
     } catch (e) { tela('login'); falha(e); }
   });
