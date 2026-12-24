@@ -10,7 +10,7 @@ import { firebaseConfig } from './config.js';
 import { drive } from './drive.js?v=13';
 
 const $ = id => document.getElementById(id);
-const SITE = location.origin + location.pathname;
+const SITE = 'https://concurso-ufj.web.app/'; // endereço que vai nos e-mails
 const EMAIL = /^[^\s@;,<>"]+@[^\s@;,<>"]+\.[^\s@;,<>"]+$/;
 let candidatos = [], gmail = null, aberto = null, filtro = 'todos', volta = 0, pedirDeNovo = false;
 
