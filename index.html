@@ -106,6 +106,11 @@ button:disabled{opacity:.55;cursor:wait}
 .play{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--azul);transition:transform .35s var(--mola)}
 #meus a:hover .play{transform:scale(1.06)}
 .play svg{width:23px;height:23px;margin-left:3px}
+#fichas{margin-top:34px;max-width:800px}
+#l-fichas{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+#l-fichas li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;--r:20px}
+#l-fichas h3{overflow-wrap:anywhere}
+#l-fichas .alt{flex:none}
 
 /* painel: vidro mais fechado e nada se mexendo atrás */
 #t-admin{padding-top:12px}
@@ -132,6 +137,13 @@ body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
 #lista button,#lista .btn{min-height:44px;padding:0 17px;font-size:15px}
 .msg{margin-top:14px;display:grid;gap:10px}
 .msg textarea{min-height:250px}
+.grupo{display:grid;gap:7px;font-size:15px}
+.grupo b{font-weight:600}
+.grupo small{font-size:14.5px;color:var(--soft)}
+.grupo .acts{margin-top:4px}
+#c-fichas{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#c-fichas li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:10px;align-items:center}
+#c-fichas p{overflow-wrap:anywhere}
 #espera{position:fixed;z-index:20;left:50%;bottom:22px;transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:24px 26px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px var(--linha),0 34px 70px -30px rgba(15,35,71,.55)}
 #espera h2{margin-bottom:10px}
 #espera ol{margin:0 0 12px;padding-left:22px}
@@ -153,6 +165,7 @@ body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
 .topo{padding-top:20px}.logo{width:166px}
 .cartao{padding:26px 22px 14px}
 .player{border-radius:16px;margin:0 -6px;width:auto}
+#c-fichas li{grid-template-columns:minmax(0,1fr) auto}#c-fichas li>:nth-child(2){grid-area:2/1/3/3}
 .num div{padding:13px 14px}.num b{font-size:26px}.num span{font-size:14px;line-height:1.25;display:block}
 }
 
@@ -187,7 +200,7 @@ body:has(#senha:focus) .arco,.passos li:hover .arco{transform:translateY(-1.5px)
 main:has(#aviso.erro:not([hidden])) #f-login{animation:nega .45s ease-in-out}
 #t-carregando{animation:aparece .5s .35s ease-out backwards}
 #t-candidato h1{animation:sobe .8s .05s var(--calma) backwards}
-#palco,#meus li,#vazio{animation:sobe .9s .16s var(--calma) backwards}
+#palco,#meus li,#vazio,#fichas{animation:sobe .9s .16s var(--calma) backwards}
 #t-admin{animation:aparece .5s ease-out backwards}
 }
 /* ondas em movimento só onde há mouse; no celular ficam paradas, para a página ser leve */
@@ -417,6 +430,10 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <div id="palco" hidden></div>
 <ul id="meus"></ul>
 <p class="soft" id="vazio" style="margin-top:20px">Seu vídeo ainda não foi liberado. Volte mais tarde.</p>
+<div id="fichas" hidden>
+<h2>Fichas de avaliação</h2>
+<ul id="l-fichas"></ul>
+</div>
 </section>
 
 <section id="t-admin" hidden>
@@ -439,6 +456,12 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <form id="f-cad">
 <label>Nome<input id="c-nome" required autocomplete="off"></label>
 <label>Links dos vídeos<small>Um por linha, quantos precisar. Cole o link do vídeo, do OneDrive ou do Google Drive, liberado para qualquer pessoa com o link.</small><textarea id="c-links" spellcheck="false"></textarea></label>
+<div class="grupo" role="group" aria-labelledby="c-fichas-t" aria-describedby="c-fichas-d">
+<b id="c-fichas-t">Fichas de avaliação</b><small id="c-fichas-d">Só para quem pedir: ao salvar, o candidato já pode baixar. Arquivo enviado aqui (Word ou PDF, até 10 MB) só abre com o login dele. No link, qualquer pessoa que tiver o endereço consegue abrir.</small>
+<ul id="c-fichas"></ul>
+<div class="acts"><button class="alt" id="c-ficha-arquivo" type="button">Enviar arquivo</button><button class="alt" id="c-ficha-link" type="button">Colar link</button></div>
+<input id="c-ficha-file" type="file" accept=".pdf,.doc,.docx" multiple hidden>
+</div>
 <label>E-mail<small>É o login do candidato. Pode completar depois.</small><input id="c-email" type="email" autocomplete="off"></label>
 <div class="acts"><button id="c-salvar">Cadastrar</button><button class="alt" id="c-cancelar" type="button">Cancelar</button></div>
 </form>
@@ -581,6 +604,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   new MutationObserver(() => { primeira = true; mirar(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

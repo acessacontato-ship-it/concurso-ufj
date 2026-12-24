@@ -4,14 +4,14 @@ import {
   reauthenticateWithPopup, GoogleAuthProvider, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection
+  getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, Bytes
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
 
 const $ = id => document.getElementById(id);
 const SITE = location.origin + location.pathname;
 const EMAIL = /^[^\s@;,<>"]+@[^\s@;,<>"]+\.[^\s@;,<>"]+$/;
-let candidatos = [], editando = null, gmail = null, aberto = null, volta = 0, pedirDeNovo = false;
+let candidatos = [], editando = null, gmail = null, aberto = null, volta = 0, pedirDeNovo = false, fichasForm = [];
 
 /* ---------- tela ---------- */
 function tela(nome) {
@@ -87,6 +87,23 @@ const resumo = links => {
 };
 const ehPasta = u => /\/f\/|\/folders\//.test(new URL(u).pathname);
 
+/* ---------- fichas de avaliação ---------- */
+// Cada ficha tem um nome e um link, ou um arquivo enviado pelo painel, guardado em partes no Firestore.
+const TIPOS = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+const PARTE = 900 * 1024, LIMITE = 10 * 1024 * 1024; // um documento do Firestore aceita até 1 MB
+const extensao = nome => (nome.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+const tamanho = n => n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB';
+const formato = tipo => tipo === 'pdf' ? 'PDF' : 'Word';
+const fichaPronta = f => f.arquivo || linkSeguro(f.link || '');
+// No Google Drive, troca a página de visualização pelo endereço que já baixa o arquivo.
+function linkFicha(u) {
+  const x = new URL(u), k = x.searchParams.get('resourcekey');
+  const doc = x.hostname === 'docs.google.com' && x.pathname.match(/^\/document\/(?:u\/\d+\/)?d\/([\w-]+)/);
+  if (doc) return 'https://docs.google.com/document/d/' + doc[1] + '/export?format=pdf' + (k ? '&resourcekey=' + encodeURIComponent(k) : '');
+  const g = x.hostname === 'drive.google.com' && ((x.pathname.match(/^\/file\/(?:u\/\d+\/)?d\/([\w-]+)/) || [])[1] || (/^\/(open|uc)$/.test(x.pathname) && x.searchParams.get('id')));
+  return g ? 'https://drive.google.com/uc?' + new URLSearchParams({ export: 'download', id: g, ...(k && { resourcekey: k }) }) : x.href;
+}
+
 /* ---------- mensagem de acesso ---------- */
 function gerarSenha() {
   const letras = 'abcdefghjkmnpqrstuvwxyz23456789', n = [];
@@ -137,13 +154,37 @@ if (!firebaseConfig.apiKey) {
     candidatos = r.docs.map(d => {
       const c = d.data(), a = contas[c.email] || {};
       const conta = a.uid === d.id;
-      return { uid: d.id, ...c, conta, senha: conta && a.senha || null, enviadoEm: conta && a.enviadoEm || null };
+      return { uid: d.id, ...c, fichas: c.fichas || [], conta, senha: conta && a.senha || null, enviadoEm: conta && a.enviadoEm || null };
     }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     desenhar();
   }
   const salvarConta = c => setDoc(doc(db, 'contas', c.email), { uid: c.uid, senha: c.senha, enviadoEm: c.enviadoEm });
 
-  function conferir({ nome, email, videos }, uid) {
+  // "arquivos" repete os números das fichas enviadas: é por ele que as regras sabem o que o candidato pode baixar.
+  const registro = ({ nome, email, videos, fichas = [] }) => ({ nome, email, videos, fichas, arquivos: fichas.filter(f => f.arquivo).map(f => f.arquivo) });
+  const parte = (id, i) => doc(db, 'arquivos', id, 'partes', String(i));
+
+  async function subirFicha(f, enviadas) {
+    const dados = new Uint8Array(await f.file.arrayBuffer());
+    const ficha = { nome: f.nome, arquivo: crypto.randomUUID(), tipo: extensao(f.file.name), tamanho: dados.length, partes: Math.ceil(dados.length / PARTE) };
+    enviadas.push(ficha);
+    for (let i = 0; i < ficha.partes; i++) await setDoc(parte(ficha.arquivo, i), { dados: Bytes.fromUint8Array(dados.subarray(i * PARTE, (i + 1) * PARTE)) });
+    return ficha;
+  }
+  // Se falhar, o arquivo fica guardado sem uso, mas nenhum candidato consegue abrir.
+  async function apagarFichas(fichas) {
+    for (const f of fichas) if (f.arquivo) for (let i = 0; i < f.partes; i++) await deleteDoc(parte(f.arquivo, i)).catch(console.error);
+  }
+  async function baixarFicha(f) {
+    const partes = await Promise.all(Array.from({ length: f.partes }, (_, i) => getDoc(parte(f.arquivo, i))));
+    if (partes.some(p => !p.exists())) throw erro('Este arquivo não está mais disponível. Atualize a página e tente de novo.');
+    const url = URL.createObjectURL(new Blob(partes.map(p => p.data().dados.toUint8Array()), { type: TIPOS[f.tipo] }));
+    const a = el('a', { href: url, download: 'Ficha de avaliação - ' + f.nome.replace(/[\\/:*?"<>|]+/g, ' ') + '.' + f.tipo });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function conferir({ nome, email, videos, fichas = [] }, uid) {
     if (!nome) throw erro('Falta o nome.');
     if (email && !EMAIL.test(email)) throw erro('E-mail inválido: ' + email);
     const mesmo = email && candidatos.find(c => c.uid !== uid && c.email === email);
@@ -152,12 +193,21 @@ if (!firebaseConfig.apiKey) {
     if (ruim) throw erro('Este link não é válido: ' + ruim);
     const outro = candidatos.find(c => c.uid !== uid && c.videos.some(v => videos.includes(v)));
     if (outro) throw erro('Um destes links já está no cadastro de ' + outro.nome + '. Cada candidato precisa de um link só dele.');
+    for (const f of fichas) {
+      if (!f.nome) throw erro('Falta o nome de uma das fichas.');
+      if (f.file || f.arquivo) continue;
+      if (!f.link) throw erro('Falta o link da ficha “' + f.nome + '”.');
+      if (!linkSeguro(f.link)) throw erro('O link da ficha “' + f.nome + '” não é válido.');
+      if (ehPasta(f.link)) throw erro('O link da ficha “' + f.nome + '” é de uma pasta. Use o link do arquivo, para o candidato não ver as outras fichas.');
+      const dono = candidatos.find(c => c.uid !== uid && c.fichas.some(o => o.link && linkFicha(o.link) === linkFicha(f.link)));
+      if (dono) throw erro('O link da ficha “' + f.nome + '” já está no cadastro de ' + dono.nome + '.');
+    }
   }
   async function criar(c) {
     conferir(c);
     const uid = crypto.randomUUID();
-    await setDoc(doc(db, 'candidatos', uid), c);
-    candidatos.push({ uid, ...c, conta: false, senha: null, enviadoEm: null });
+    await setDoc(doc(db, 'candidatos', uid), registro(c));
+    candidatos.push({ uid, fichas: [], ...c, conta: false, senha: null, enviadoEm: null });
   }
   // Cria o login e a senha. Até aqui o cadastro existe só para a comissão.
   async function gerarAcesso(c) {
@@ -172,7 +222,7 @@ if (!firebaseConfig.apiKey) {
       await signOut(authCad);
     }
     const provisorio = c.uid;
-    await setDoc(doc(db, 'candidatos', a.uid), { nome: c.nome, email: c.email, videos: c.videos });
+    await setDoc(doc(db, 'candidatos', a.uid), registro(c));
     if (provisorio !== a.uid) await deleteDoc(doc(db, 'candidatos', provisorio));
     Object.assign(c, { uid: a.uid, conta: true, senha: a.senha || null, enviadoEm: a.enviadoEm || null });
   }
@@ -225,6 +275,7 @@ if (!firebaseConfig.apiKey) {
   function limpar() {
     $('previa').hidden = true; $('ola').textContent = $('previa-nome').textContent = '';
     $('palco').hidden = true; $('palco').replaceChildren(); $('meus').replaceChildren();
+    $('fichas').hidden = true; $('l-fichas').replaceChildren();
   }
   function mostrar(c) {
     limpar();
@@ -261,6 +312,19 @@ if (!firebaseConfig.apiKey) {
       return el('li', {}, a);
     }));
     $('vazio').hidden = links.length > 0;
+    const fichas = (c.fichas || []).filter(fichaPronta);
+    $('l-fichas').replaceChildren(...fichas.map(f => {
+      const baixar = f.arquivo ? el('button', { type: 'button', className: 'alt', textContent: 'Baixar' })
+        : el('a', { className: 'btn alt', href: linkFicha(f.link), target: '_blank', rel: 'noopener noreferrer', textContent: 'Baixar' });
+      baixar.setAttribute('aria-label', 'Baixar a ficha: ' + f.nome);
+      if (f.arquivo) baixar.onclick = () => ocupado(baixar, async () => {
+        aviso(''); baixar.textContent = 'Baixando…';
+        try { await baixarFicha(f); } finally { baixar.textContent = 'Baixar'; }
+      });
+      return el('li', { className: 'vidro' },
+        el('div', {}, el('h3', { textContent: f.nome }), el('p', { className: 'soft', textContent: f.arquivo ? formato(f.tipo) + ', ' + tamanho(f.tamanho) : 'No ' + origem(f.link) })), baixar);
+    }));
+    $('fichas').hidden = !fichas.length;
   }
 
   /* ---------- painel ---------- */
@@ -280,7 +344,7 @@ if (!firebaseConfig.apiKey) {
 
   function cartao(c) {
     const b = (texto, classe, acao) => { const x = el('button', { type: 'button', className: classe, textContent: texto }); x.onclick = () => acao(x); return x; };
-    const links = c.videos.filter(linkSeguro);
+    const links = c.videos.filter(linkSeguro), fichas = c.fichas.filter(fichaPronta).length;
     const caixa = el('div', { className: 'msg', hidden: true });
     const abrir = () => {
       if (!caixa.hidden) { aberto = null; caixa.hidden = true; caixa.replaceChildren(); return; }
@@ -300,6 +364,7 @@ if (!firebaseConfig.apiKey) {
         el('div', {}, el('h3', { textContent: c.nome }), el('p', { className: 'soft', textContent: c.email || 'E-mail não informado' })),
         el('div', { className: 'selos' },
           el('span', { className: 'selo' + (links.length ? ' ok' : ''), textContent: links.length ? resumo(links) : 'Sem vídeo' }),
+          fichas > 0 && el('span', { className: 'selo ok', textContent: fichas + (fichas > 1 ? ' fichas' : ' ficha') }),
           el('span', { className: 'selo' + (quando ? ' ok' : ''), textContent: quando ? 'Acesso enviado ' + quando : c.conta ? 'Senha gerada, falta enviar' : c.email ? 'Sem senha ainda' : 'Falta o e-mail' }))),
       el('div', { className: 'acts' },
         !c.conta && b('Gerar senha e acesso', '', x => ocupado(x, async () => {
@@ -308,7 +373,7 @@ if (!firebaseConfig.apiKey) {
         c.conta && b(c.enviadoEm ? 'Reenviar acesso' : 'Enviar por e-mail', c.enviadoEm || !links.length ? 'alt' : '', x => ocupado(x, async () => {
           await enviar(c, await tokenGmail()); desenhar(); aviso('Acesso enviado para ' + c.email + '.');
         })),
-        links.length > 0 && b('Ver como o candidato', 'alt', () => {
+        (links.length > 0 || fichas > 0) && b('Ver como o candidato', 'alt', () => {
           volta = scrollY; aviso(''); mostrar(c);
           $('previa').hidden = false; $('previa-nome').textContent = c.nome;
           tela('candidato'); scrollTo(0, 0);
@@ -319,17 +384,60 @@ if (!firebaseConfig.apiKey) {
           if (!x.dataset.ok) { x.dataset.ok = 1; x.textContent = 'Confirmar remoção'; setTimeout(() => { delete x.dataset.ok; x.textContent = 'Remover'; }, 5000); return; }
           ocupado(x, async () => {
             await deleteDoc(doc(db, 'candidatos', c.uid));
+            await apagarFichas(c.fichas);
             if (c.conta) await salvarConta({ ...c, enviadoEm: null });
             if (editando === c.uid) paineis();
-            await carregar(); aviso(c.nome + ' não vê mais nenhum vídeo.');
+            await carregar(); aviso(c.nome + ' não vê mais nenhum vídeo nem ficha.');
           });
         })),
       caixa);
   }
 
+  // Fichas do formulário. Nada é enviado nem apagado antes de salvar.
+  function linhaFicha(f) {
+    const nome = el('input', { value: f.nome, autocomplete: 'off', maxLength: 80 });
+    nome.setAttribute('aria-label', 'Nome da ficha');
+    nome.oninput = () => { f.nome = nome.value.trim(); };
+    let onde;
+    if (f.file || f.arquivo) onde = el('p', { className: 'soft', textContent: f.file ? f.file.name + ', ' + tamanho(f.file.size) + '. Será enviado ao salvar.' : 'Arquivo ' + formato(f.tipo) + ', ' + tamanho(f.tamanho) });
+    else {
+      onde = el('input', { value: f.link, type: 'url', placeholder: 'Cole o link do arquivo', autocomplete: 'off' });
+      onde.setAttribute('aria-label', 'Link da ficha');
+      onde.oninput = () => { f.link = onde.value.trim(); };
+    }
+    const tirar = el('button', { type: 'button', className: 'alt mal', textContent: 'Tirar' });
+    tirar.onclick = () => { fichasForm = fichasForm.filter(o => o !== f); li.remove(); };
+    const li = el('li', {}, nome, onde, tirar);
+    return li;
+  }
+  function desenharFichas(fichas) { fichasForm = fichas; $('c-fichas').replaceChildren(...fichas.map(linhaFicha)); }
+  function juntarFicha(f) {
+    let n = 1;
+    while (fichasForm.some(o => o.nome === 'Avaliador ' + n)) n++;
+    f.nome = 'Avaliador ' + n;
+    fichasForm.push(f);
+    const li = linhaFicha(f);
+    $('c-fichas').append(li);
+    return li;
+  }
+  $('c-ficha-arquivo').onclick = () => $('c-ficha-file').click();
+  $('c-ficha-link').onclick = () => juntarFicha({ link: '' }).querySelector('[type=url]').focus();
+  $('c-ficha-file').onchange = () => {
+    const ruins = [];
+    for (const file of $('c-ficha-file').files) {
+      if (!TIPOS[extensao(file.name)]) ruins.push(file.name + ' não é Word nem PDF.');
+      else if (!file.size) ruins.push(file.name + ' está vazio.');
+      else if (file.size > LIMITE) ruins.push(file.name + ' passa de ' + tamanho(LIMITE) + '. Use o link.');
+      else juntarFicha({ file });
+    }
+    $('c-ficha-file').value = '';
+    aviso(ruins.join(' '), true);
+  };
+
   function formulario(c) {
     editando = c ? c.uid : null;
     $('f-cad').reset();
+    desenharFichas(c ? c.fichas.map(f => ({ ...f })) : []);
     if (c) { $('c-nome').value = c.nome; $('c-email').value = c.email; $('c-links').value = c.videos.join('\n'); }
     $('c-email').readOnly = !!(c && c.conta);
     $('f-titulo').textContent = c ? 'Editar ' + c.nome : 'Novo candidato';
@@ -345,11 +453,14 @@ if (!firebaseConfig.apiKey) {
   $('f-cad').onsubmit = ev => {
     ev.preventDefault();
     ocupado($('c-salvar'), async () => {
-      const c = { nome: $('c-nome').value.trim(), email: $('c-email').value.trim().toLowerCase(), videos: lerLinks($('c-links').value) };
-      if (editando) { conferir(c, editando); await setDoc(doc(db, 'candidatos', editando), c); }
-      else {
-        await criar(c);
-      }
+      const c = { nome: $('c-nome').value.trim(), email: $('c-email').value.trim().toLowerCase(), videos: lerLinks($('c-links').value), fichas: [...fichasForm] };
+      const uid = editando, antes = uid ? candidatos.find(x => x.uid === uid).fichas : [], enviadas = [];
+      conferir(c, uid);
+      try {
+        for (const [i, f] of c.fichas.entries()) if (f.file) { aviso('Enviando a ficha “' + f.nome + '”…'); c.fichas[i] = await subirFicha(f, enviadas); }
+        if (uid) await setDoc(doc(db, 'candidatos', uid), registro(c)); else await criar(c);
+      } catch (e) { await apagarFichas(enviadas); throw e; }
+      await apagarFichas(antes.filter(a => !c.fichas.some(f => f.arquivo === a.arquivo)));
       paineis(); await carregar(); aviso('Cadastro de ' + c.nome + ' salvo.');
     });
   };
@@ -367,8 +478,8 @@ if (!firebaseConfig.apiKey) {
           const ja = candidatos.find(x => c.email && x.email === c.email) || candidatos.find(x => x.nome.toLowerCase() === c.nome.toLowerCase() && (!c.email || !x.email));
           if (ja) {
             conferir(c, ja.uid);
-            const dados = { nome: c.nome, email: c.email || ja.email, videos: c.videos.length ? c.videos : ja.videos };
-            await setDoc(doc(db, 'candidatos', ja.uid), dados); Object.assign(ja, dados); mudou++;
+            const dados = { nome: c.nome, email: c.email || ja.email, videos: c.videos.length ? c.videos : ja.videos, fichas: ja.fichas };
+            await setDoc(doc(db, 'candidatos', ja.uid), registro(dados)); Object.assign(ja, dados); mudou++;
           } else { await criar(c); novos++; }
         } catch (e) { console.error(e); sobra.push([l, erroTexto(e)]); }
       }
@@ -416,7 +527,7 @@ if (!firebaseConfig.apiKey) {
   onAuthStateChanged(auth, async user => {
     candidatos = []; gmail = editando = aberto = null;
     $('lista').replaceChildren(); limpar(); $('td-texto').textContent = $('f-titulo').textContent = '';
-    $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-cad').reset(); paineis();
+    $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-cad').reset(); desenharFichas([]); paineis();
     if (!user) return tela('login');
     tela('carregando'); aviso('');
     try {

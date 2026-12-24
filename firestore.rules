@@ -15,6 +15,13 @@ service cloud.firestore {
       allow list, write: if admin();
     }
 
+    // Fichas enviadas pelo painel. O candidato só baixa as que estão no cadastro dele.
+    match /arquivos/{id}/partes/{n} {
+      allow get: if admin() || (request.auth != null
+        && id in get(/databases/$(database)/documents/candidatos/$(request.auth.uid)).data.arquivos);
+      allow list, write: if admin();
+    }
+
     // Liga o e-mail à conta já criada. Só a comissão usa.
     match /contas/{email} {
       allow read, write: if admin();
