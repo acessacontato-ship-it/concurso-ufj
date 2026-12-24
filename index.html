@@ -107,6 +107,12 @@ button:disabled{opacity:.5;cursor:default}
 #meus a:hover .play{transform:scale(1.06)}
 .play svg{width:23px;height:23px;margin-left:3px}
 
+#fichas{margin-top:34px;max-width:800px}
+#l-fichas{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+#l-fichas li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;--r:20px}
+#l-fichas h3{overflow-wrap:anywhere}
+#l-fichas .alt{flex:none}
+
 /* painel: vidro mais fechado e nada se mexendo atrás */
 #t-admin{padding-top:12px}
 #t-admin h1{font-size:clamp(28px,3.4vw,38px)!important}
@@ -152,8 +158,9 @@ body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
 .colunas{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:18px;align-items:start}
 .colunas>div{display:grid;gap:18px}
 #t-admin .colunas .vidro{padding:26px}
-#v-lista,#v-parados{list-style:none;margin:0;padding:0}
-#v-lista li{padding:14px 0;border-top:1px solid var(--linha)}#v-lista li:first-child{border-top:0;padding-top:0}
+#v-lista,#v-parados,#fi-lista{list-style:none;margin:0;padding:0}
+#v-lista li,#fi-lista li{padding:14px 0;border-top:1px solid var(--linha)}#v-lista li:first-child,#fi-lista li:first-child{border-top:0;padding-top:0}
+#fi-lista input{padding:8px 12px;font-weight:600;font-size:16px}#fi-lista p{margin-top:4px;padding-left:13px}
 .v-linha{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px 12px;align-items:center}
 .v-n{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e3effb;color:var(--azul);font-weight:600;font-variant-numeric:tabular-nums}
 .v-linha b,#v-parados b{font-weight:600}.v-linha p,#v-parados p{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
@@ -165,7 +172,7 @@ body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
 .solta{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:16px;padding:20px;border-radius:18px;border:1.5px dashed #a9b7cd;transition:background .2s,border-color .2s}
 .solta p{flex:1 1 230px;font-size:15px;line-height:1.4}
 .sobre .solta{background:#e3effb;border-color:var(--azul)}
-#f-link{margin-top:18px;gap:8px}
+#f-link,#f-ficha{margin-top:18px;gap:8px}
 .junto{display:flex;gap:8px;align-items:start}.junto textarea{resize:none;min-height:48px;height:48px;border-radius:14px}.junto button{min-height:48px;flex:none}
 #acesso{display:grid;gap:14px}
 #acesso dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;padding:14px 16px;border-radius:14px;background:#f1f6fc}
@@ -242,7 +249,7 @@ body:has(#senha:focus) .arco,.passos li:hover .arco{transform:translateY(-1.5px)
 main:has(#aviso.erro:not([hidden])) #f-login{animation:nega .45s ease-in-out}
 #t-carregando{animation:aparece .5s .35s ease-out backwards}
 #t-candidato h1{animation:sobe .8s .05s var(--calma) backwards}
-#palco,#meus li,#vazio{animation:sobe .9s .16s var(--calma) backwards}
+#palco,#meus li,#vazio,#fichas{animation:sobe .9s .16s var(--calma) backwards}
 #t-admin{animation:aparece .5s ease-out backwards}
 }
 /* ondas em movimento só onde há mouse; no celular ficam paradas, para a página ser leve */
@@ -479,6 +486,10 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <div id="palco" hidden></div>
 <ul id="meus"></ul>
 <p class="soft" id="vazio" style="margin-top:20px">Seu vídeo ainda não foi liberado. Volte mais tarde.</p>
+<div id="fichas" hidden>
+<h2>Fichas de avaliação</h2>
+<ul id="l-fichas"></ul>
+</div>
 </section>
 
 <section id="t-admin" hidden>
@@ -547,8 +558,20 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <div class="junto"><textarea id="v-link" rows="1" spellcheck="false" required></textarea><button class="alt" id="v-colar">Adicionar</button></div>
 </form>
 </div>
-<!-- as fichas de avaliação entram aqui -->
-<div class="vidro" id="s-fichas" hidden></div>
+<div class="vidro" id="s-fichas">
+<h2>Fichas de avaliação</h2>
+<ol id="fi-lista"></ol>
+<p class="soft" id="fi-vazio">Nenhuma ficha. Coloque só para quem pedir: o candidato já pode baixar.</p>
+<div class="solta">
+<button id="fi-enviar" type="button">Enviar ficha</button>
+<p class="soft">Word ou PDF, até 10 MB. Escolha ou solte aqui. Só abre com o login deste candidato.</p>
+<input id="fi-arquivo" type="file" accept=".pdf,.doc,.docx" multiple hidden>
+</div>
+<form id="f-ficha">
+<label for="fi-link">Ou cole o link<small>Qualquer pessoa que tiver o link consegue abrir a ficha.</small></label>
+<div class="junto"><textarea id="fi-link" rows="1" spellcheck="false" required></textarea><button class="alt" id="fi-colar">Adicionar</button></div>
+</form>
+</div>
 </div>
 <div>
 <div class="vidro">
@@ -701,6 +724,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   new MutationObserver(() => { primeira = !livre; mirar(); abrir(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body>
 </html>
