@@ -140,19 +140,35 @@ body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
 .filtro:not(.todos)::before,.etapa::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--cor)}
 .filtro:hover{background:rgba(23,66,135,.06)}
 .filtro[aria-pressed=true]{background:#e3effb;color:var(--azul)}.filtro[aria-pressed=true] b{color:var(--azul)}
-#l-cab,#lista a{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.15fr) 20px;gap:4px 20px;align-items:center;padding:0 24px}
-#l-cab{padding-bottom:9px;font-size:14px;color:var(--soft)}
-#lista{list-style:none;margin:0;padding:0}
-#lista li{border-top:1px solid var(--linha)}
-#lista a{min-height:68px;padding-top:11px;padding-bottom:11px;color:var(--ink);text-decoration:none;transition:background .2s}
-#lista a:hover{background:rgba(227,239,251,.6)}
-#lista a:focus-visible{outline-offset:-3px}
-#lista .ico{color:var(--soft);transition:transform .35s var(--mola)}#lista a:hover .ico{transform:translateX(3px);color:var(--azul)}
-.quem b,.quem span{display:block;overflow-wrap:anywhere;line-height:1.35}.quem b{font-weight:600}.quem span{font-size:15px}
-.quantos{font-size:15px;color:var(--soft)}
+/* cada candidato no seu cartão; o nome leva à página dele e o cartão inteiro é clicável */
+#t-admin .quadro{margin-bottom:14px}
+#lista{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+#t-admin #lista li{--r:22px;--branco:.9;--desfoque:none;display:grid;grid-template-columns:24px minmax(0,1.2fr) minmax(0,1fr) 262px 20px;gap:8px 20px;align-items:center;padding:20px 22px}
+#lista li::before{transition:box-shadow .25s,background .25s}
+#lista li:hover::before{background:#fff;box-shadow:inset 0 0 0 1px #fff,0 0 0 1px rgba(23,66,135,.2),0 26px 48px -28px rgba(23,66,135,.45)}
+#lista li.marcado::before{background:#f1f7fe;box-shadow:inset 0 0 0 1.5px var(--foco),0 24px 48px -30px rgba(23,66,135,.34)}
+.quem{color:var(--ink);text-decoration:none}
+.quem::after{content:"";position:absolute;inset:0;border-radius:var(--r)}
+.quem:focus-visible{outline:0}.quem:focus-visible::after{outline:3px solid var(--foco);outline-offset:3px}
+.quem b,.quem span,.como>*{display:block;overflow-wrap:anywhere;line-height:1.4}.quem b{font-weight:600;font-size:18px;letter-spacing:-.01em}.quem span,.como .soft{font-size:15px}
+.como .etapa{display:flex}
+#lista .acts,.marca{position:relative;z-index:1}
+#lista .acts{flex-wrap:nowrap;justify-content:flex-end;gap:8px}
+#lista button{min-height:44px;padding:0 16px;font-size:15px;white-space:nowrap}#lista .acts>:last-child{min-width:158px}
+#lista .so{width:44px;padding:0}
+#lista li>.ico{color:var(--soft);transition:transform .35s var(--mola)}#lista li:hover>.ico{transform:translateX(3px);color:var(--azul)}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;padding:0;border-radius:8px;cursor:pointer;background:#fff center/18px no-repeat}
+input[type=checkbox]:checked{background-color:var(--azul);border-color:var(--azul);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.500 4.500 4.500L19 7.500'/%3E%3C/svg%3E")}
+input[type=checkbox]:indeterminate{background-color:var(--azul);border-color:var(--azul);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E")}
+input[type=checkbox]:disabled{opacity:.35;cursor:default}
+.marca{display:grid;place-items:center;margin:-10px;padding:10px;cursor:pointer}
 .etapa{display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:500}
-#l-vazia{padding:26px 24px;border-top:1px solid var(--linha)}
-#b-todos{margin-top:16px}
+#l-vazia{padding:26px 24px}
+/* envio: fica à mão enquanto a lista rola */
+#t-admin #marcar{--r:20px;--branco:.94;position:sticky;top:12px;z-index:4;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 14px 12px 22px;margin-bottom:14px}
+body:has(#aviso:not([hidden])) #t-admin #marcar{top:76px}
+#marcar label{display:flex;align-items:center;gap:20px;flex:1 1 auto;min-height:44px;font-weight:500;font-size:16px;cursor:pointer}
+#td-nomes{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:6px;max-height:280px;overflow:auto}#td-nomes b{font-weight:600}
 
 /* página de um candidato */
 .voltar{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--azul);font-weight:600;text-decoration:none}
@@ -189,9 +205,9 @@ body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
 .enviando main{padding-bottom:190px}
 @media(max-width:1000px){.colunas{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
-#l-cab{display:none}
-#lista a{grid-template-columns:minmax(0,1fr) 20px;padding:14px 18px}
-#lista a>*{grid-column:1}#lista .ico{grid-column:2;grid-row:1/4}
+#t-admin #lista li{grid-template-columns:24px minmax(0,1fr) 20px;gap:12px 14px;padding:18px}
+#lista .como{grid-column:2/-1}#lista .acts{grid-column:1/-1;justify-content:flex-start}#lista .acts>:last-child{flex:1;order:-1}#lista li>.ico{grid-column:3;grid-row:1}
+#t-admin #marcar{padding:12px 16px}#marcar label{gap:14px;font-size:15.5px;flex-basis:100%}#b-todos{flex:1}
 .barra{padding:18px 18px 16px}
 .v-linha{grid-template-columns:34px minmax(0,1fr)}.v-linha .acts{grid-column:1/-1}.v-linha .acts>*{padding:0 12px}
 .filtros{gap:4px 2px}.filtro{padding:0 11px}
@@ -531,17 +547,21 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <input id="busca" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar por nome ou e-mail">
 <div class="filtros" id="filtros" role="group" aria-label="Filtrar por etapa"></div>
 </div>
-<div id="l-cab" aria-hidden="true"><span>Candidato</span><span>Vídeos</span><span>Etapa</span></div>
-<ul id="lista"></ul>
-<p class="soft" id="l-vazia">Nenhum candidato cadastrado ainda.</p>
 </div>
 
-<button class="txt" id="b-todos" type="button">Enviar acessos pendentes</button>
+<div class="vidro" id="marcar">
+<label><input id="m-todos" type="checkbox"><span id="m-texto"></span></label>
+<span class="soft" id="m-conta" role="status"></span>
+<button class="alt" id="b-todos" type="button">Enviar acessos</button>
+</div>
 <div class="vidro bloco" id="p-todos" hidden>
 <h2 id="td-titulo"></h2>
+<ul id="td-nomes"></ul>
 <p class="soft" id="td-texto" style="margin-bottom:14px"></p>
 <div class="acts"><button id="td-sim" type="button">Enviar agora</button><button class="alt" id="td-nao" type="button">Cancelar</button></div>
 </div>
+<ul id="lista"></ul>
+<p class="soft" id="l-vazia">Nenhum candidato cadastrado ainda.</p>
 </div>
 
 <div id="a-pessoa" hidden>
@@ -732,6 +752,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   new MutationObserver(() => { primeira = !livre; mirar(); abrir(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
-<script type="module" src="app.js?v=16"></script>
+<script type="module" src="app.js?v=17"></script>
 </body>
 </html>

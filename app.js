@@ -395,9 +395,57 @@ if (!firebaseConfig.apiKey) {
   const botao = (texto, classe, acao) => { const x = el('button', { type: 'button', className: classe, textContent: texto }); x.onclick = () => acao(x); return x; };
   const icone = d => el('span', { className: 'ico', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>' });
   const CIMA = 'M12 19V5m-6 6 6-6 6 6', BAIXO = 'M12 5v14m-6-6 6 6 6-6', SEGUE = 'm9 5 7 7-7 7';
+  const OLHO = 'M2.500 12s3.500-6.500 9.500-6.500 9.500 6.500 9.500 6.500-3.500 6.500-9.500 6.500S2.500 12 2.500 12Zm6.500 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0', COPIA = 'M9 9h10v11H9zM5 15V4h10', FEITO = 'm5 12.500 4.500 4.500L19 7.500';
 
   function paineis(id) { for (const p of ['p-novo', 'p-lista', 'p-todos']) $(p).hidden = p !== id; if (id) $(id).scrollIntoView({ block: 'nearest' }); }
-  const pendentes = () => candidatos.filter(c => etapa(c) === 'pronto');
+  const recebe = c => !!c.email && c.videos.some(linkSeguro);
+  const marcados = new Set(); // uids; nada vem marcado, porque o acesso só vai para quem pedir
+  let aEnviar = [], enviandoAcessos = false;
+
+  // Botão só com desenho: o nome aparece ao apontar e para leitores de tela.
+  function atalho(desenho, nome, quem, acao) {
+    const x = botao('', 'alt so', acao); x.append(icone(desenho)); x.title = nome; x.setAttribute('aria-label', nome + ': ' + quem);
+    return x;
+  }
+  function cartao(c) {
+    const links = c.videos.filter(linkSeguro), k = etapa(c);
+    const marca = el('input', { type: 'checkbox', checked: marcados.has(c.uid), disabled: !recebe(c) });
+    marca.setAttribute('aria-label', 'Marcar ' + c.nome + ' para enviar o acesso');
+    marca.title = recebe(c) ? 'Marcar para enviar o acesso' : 'Para enviar o acesso, falta ' + (links.length ? 'o e-mail' : c.email ? 'o vídeo' : 'o e-mail e o vídeo');
+    marca.onchange = () => { marca.checked ? marcados.add(c.uid) : marcados.delete(c.uid); li.classList.toggle('marcado', marca.checked); if (!$('p-todos').hidden) paineis(); desenharMarcados(); };
+    const ir = campo => { location.hash = 'c=' + c.uid; setTimeout(() => $(campo).focus(), 60); };
+    const principal = recebe(c)
+      ? botao(k === 'enviado' ? 'Reenviar acesso' : 'Enviar acesso', k === 'enviado' ? 'alt' : '', x => confirmar(x, 'Confirmar envio', () => ocupado(x, () => enviarPara([c]))))
+      : links.length ? botao('Pôr e-mail', 'alt', () => ir('c-email')) : botao('Pôr vídeo', 'alt', () => ir('v-enviar'));
+    const li = el('li', { className: 'vidro' + (marcados.has(c.uid) ? ' marcado' : '') },
+      el('label', { className: 'marca' }, marca),
+      el('a', { className: 'quem', href: '#c=' + c.uid }, el('b', { textContent: c.nome }), el('span', { className: 'soft', textContent: c.email || 'Sem e-mail' })),
+      el('div', { className: 'como' }, el('span', { className: 'etapa ' + k, textContent: estado(c) }),
+        el('span', { className: 'soft', textContent: (links.length ? resumo(links) : 'Nenhum vídeo') + (c.fichas.length ? ' + ' + c.fichas.length + (c.fichas.length > 1 ? ' fichas' : ' ficha') : '') })),
+      el('div', { className: 'acts' },
+        c.conta && atalho(COPIA, 'Copiar mensagem de acesso', c.nome, async x => {
+          try { await navigator.clipboard.writeText(mensagem(c)); x.replaceChildren(icone(FEITO)); aviso('Mensagem de acesso de ' + c.nome + ' copiada.'); } catch { aviso('Não consegui copiar. Abra o candidato e use “Ver a mensagem”.', true); }
+        }),
+        (links.length > 0 || c.fichas.length > 0) && atalho(OLHO, 'Ver como o candidato', c.nome, () => { volta = scrollY; verComo(c); }),
+        principal),
+      icone(SEGUE));
+    return li;
+  }
+  let faltam = []; // quem está à vista e ainda não recebeu
+  function desenharMarcados() {
+    const n = marcados.size, todos = $('m-todos');
+    todos.disabled = !faltam.length;
+    todos.checked = faltam.length > 0 && faltam.every(c => marcados.has(c.uid));
+    todos.indeterminate = !todos.checked && faltam.some(c => marcados.has(c.uid));
+    $('m-texto').textContent = faltam.length ? 'Marcar todos os que faltam enviar (' + faltam.length + ')' : 'Ninguém aqui pronto para receber';
+    $('m-conta').textContent = n ? n + (n > 1 ? ' marcados' : ' marcado') : '';
+    $('b-todos').textContent = n ? 'Enviar acesso para ' + n : 'Enviar acessos'; $('b-todos').className = n ? '' : 'alt';
+  }
+  $('m-todos').onchange = () => {
+    for (const c of faltam) $('m-todos').checked ? marcados.add(c.uid) : marcados.delete(c.uid);
+    if (!$('p-todos').hidden) paineis();
+    desenhar();
+  };
 
   function desenhar() {
     const conta = k => candidatos.filter(c => etapa(c) === k).length;
@@ -410,15 +458,11 @@ if (!firebaseConfig.apiKey) {
     }));
     const q = plano($('busca').value.trim());
     const vis = candidatos.filter(c => (filtro === 'todos' || etapa(c) === filtro) && plano(c.nome + ' ' + c.email).includes(q));
-    $('l-vazia').hidden = vis.length > 0; $('l-cab').hidden = !vis.length;
+    for (const u of [...marcados]) if (!candidatos.some(c => c.uid === u && recebe(c))) marcados.delete(u);
+    faltam = vis.filter(c => etapa(c) === 'pronto');
+    $('l-vazia').hidden = vis.length > 0; $('marcar').hidden = !vis.length && !marcados.size;
     $('l-vazia').textContent = !candidatos.length ? 'Nenhum candidato cadastrado ainda.' : q ? 'Ninguém encontrado nesta busca.' : 'Ninguém nesta etapa.';
-    $('lista').replaceChildren(...vis.map(c => {
-      const links = c.videos.filter(linkSeguro);
-      return el('li', {}, el('a', { href: '#c=' + c.uid },
-        el('span', { className: 'quem' }, el('b', { textContent: c.nome }), el('span', { className: 'soft', textContent: c.email || 'Sem e-mail' })),
-        el('span', { className: 'quantos', textContent: (links.length ? resumo(links) : 'Nenhum vídeo') + (c.fichas.length ? ' + ' + c.fichas.length + (c.fichas.length > 1 ? ' fichas' : ' ficha') : '') }),
-        el('span', { className: 'etapa ' + etapa(c), textContent: estado(c) }), icone(SEGUE)));
-    }));
+    $('lista').replaceChildren(...vis.map(cartao)); desenharMarcados();
     if (aberto) desenharPessoa();
   }
 
@@ -581,9 +625,7 @@ if (!firebaseConfig.apiKey) {
       el('dl', {}, el('dt', { textContent: 'Login' }), el('dd', { textContent: c.email }), el('dt', { textContent: 'Senha' }), el('dd', { textContent: c.senha || 'criada pelo candidato' })),
       !links.length && el('p', { className: 'soft', textContent: 'Ainda não há vídeo neste cadastro.' }),
       el('div', { className: 'acts' },
-        botao(c.enviadoEm ? 'Reenviar por e-mail' : 'Enviar por e-mail', c.enviadoEm || !links.length ? 'alt' : '', x => ocupado(x, async () => {
-          await enviar(c, await tokenGmail()); desenhar(); aviso('Acesso enviado para ' + c.email + '.');
-        })),
+        botao(c.enviadoEm ? 'Reenviar por e-mail' : 'Enviar por e-mail', c.enviadoEm || !links.length ? 'alt' : '', x => ocupado(x, () => enviarPara([c]))),
         botao('Copiar mensagem', 'alt', async x => {
           try { await navigator.clipboard.writeText(texto.value); x.textContent = 'Copiado'; } catch { texto.closest('details').open = true; texto.select(); aviso('Não consegui copiar. O texto está selecionado: use Ctrl+C.', true); }
         }),
@@ -591,12 +633,13 @@ if (!firebaseConfig.apiKey) {
       el('details', {}, el('summary', { textContent: 'Ver a mensagem' }), texto)].filter(Boolean));
   }
 
-  $('b-ver').onclick = () => {
-    const c = pessoa(); aviso(''); mostrar(c);
+  function verComo(c) {
+    aviso(''); mostrar(c);
     $('previa').hidden = false; $('previa-nome').textContent = c.nome;
     tela('candidato'); scrollTo(0, 0);
-  };
-  $('b-voltar').onclick = rota;
+  }
+  $('b-ver').onclick = () => verComo(pessoa());
+  $('b-voltar').onclick = () => { const naLista = !aberto; rota(); if (naLista) scrollTo(0, volta); };
   $('b-novo').onclick = () => { aviso(''); $('f-novo').reset(); paineis('p-novo'); $('n-nome').focus(); };
   $('b-lista').onclick = () => { aviso(''); paineis('p-lista'); $('l-texto').focus(); };
   $('n-cancelar').onclick = $('l-cancelar').onclick = $('td-nao').onclick = () => paineis();
@@ -795,19 +838,41 @@ if (!firebaseConfig.apiKey) {
     });
   };
 
+  // Todo envio passa por aqui, um de cada vez. Se um falhar, para e diz quantos já saíram.
+  async function enviarPara(lista) {
+    if (enviandoAcessos) throw erro('Já há um envio em andamento. Espere terminar.');
+    enviandoAcessos = true;
+    let n = 0;
+    try {
+      const token = await tokenGmail();
+      for (const c of lista) {
+        if (lista.length > 1) aviso('Enviando ' + (n + 1) + ' de ' + lista.length + '…');
+        const antes = c.uid;
+        try { await enviar(c, token); marcados.delete(antes); n++; }
+        catch (e) {
+          if (marcados.delete(antes)) marcados.add(c.uid);
+          throw lista.length > 1 ? erro('Enviados: ' + n + ' de ' + lista.length + '. Parou em ' + c.nome + '. ' + erroTexto(e)) : e;
+        } finally {
+          if (aberto === antes && c.uid !== antes) { aberto = c.uid; history.replaceState(null, '', '#c=' + c.uid); }
+        }
+      }
+    } finally { enviandoAcessos = false; await carregar().catch(falha); }
+    aviso(n > 1 ? 'Acessos enviados: ' + n + '.' : 'Acesso enviado para ' + lista[0].email + '.');
+  }
   $('b-todos').onclick = () => {
-    const p = pendentes(), sem = candidatos.filter(c => !c.enviadoEm).length - p.length;
-    if (!p.length) return aviso(sem ? 'Nada pronto para enviar. Sem e-mail ou sem vídeo: ' + sem + '.' : 'Nenhum acesso pendente.');
+    aEnviar = candidatos.filter(c => marcados.has(c.uid));
+    if (!aEnviar.length) return aviso('Marque na lista quem vai receber o acesso.');
     aviso('');
-    $('td-titulo').textContent = 'Enviar o acesso por e-mail: ' + p.length;
-    $('td-texto').textContent = p.map(c => c.nome).join(', ') + '. Sai do e-mail ' + remetente() + '.' + (sem ? ' Quem ainda não tem senha recebe uma agora. Ficam de fora, sem e-mail ou sem vídeo: ' + sem + '.' : '');
-    paineis('p-todos');
+    const n = aEnviar.length;
+    $('td-titulo').textContent = n > 1 ? 'Enviar o acesso para estes ' + n + ' candidatos?' : 'Enviar o acesso para este candidato?';
+    $('td-nomes').replaceChildren(...aEnviar.map(c => el('li', {}, el('b', { textContent: c.nome }), ' ' + c.email, c.enviadoEm && el('span', { className: 'soft', textContent: ' (já recebeu em ' + data(c.enviadoEm) + ')' }))));
+    $('td-texto').textContent = 'Sai do e-mail ' + remetente() + '. Quem ainda não tem senha recebe uma agora.';
+    paineis('p-todos'); $('td-sim').focus();
   };
   $('td-sim').onclick = () => ocupado($('td-sim'), async () => {
-    const token = await tokenGmail(), p = pendentes(); let n = 0;
-    try { for (const c of p) { aviso('Enviando ' + (n + 1) + ' de ' + p.length + '…'); await enviar(c, token); n++; } }
-    finally { desenhar(); }
-    paineis(); aviso('Acessos enviados: ' + n + '.');
+    const lista = aEnviar.map(a => candidatos.find(c => c.uid === a.uid)).filter(c => c && recebe(c));
+    if (!lista.length) { paineis(); throw erro('Estes cadastros mudaram. Marque de novo.'); }
+    try { await enviarPara(lista); } finally { paineis(); }
   });
 
   /* ---------- entrada ---------- */
@@ -834,7 +899,7 @@ if (!firebaseConfig.apiKey) {
 
   onAuthStateChanged(auth, async user => {
     candidatos = []; gmail = aberto = tokenDoDrive = null; filtro = 'todos'; contaDrive = {}; contaEnvio = {};
-    $('lista').replaceChildren(); limpar(); fecharPessoa(); $('td-texto').textContent = '';
+    $('lista').replaceChildren(); limpar(); fecharPessoa(); $('td-texto').textContent = ''; $('td-nomes').replaceChildren(); marcados.clear(); aEnviar = [];
     $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-novo').reset(); paineis();
     if (!user) { history.replaceState(null, '', location.pathname); return tela('login'); }
     tela('carregando'); aviso('');
