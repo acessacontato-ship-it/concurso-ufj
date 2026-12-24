@@ -106,6 +106,8 @@ O acesso é pessoal. A página é temporária e ficará no ar por tempo limitado
 
 Se perder a senha, use a opção "Esqueci a senha" na própria página.
 
+Este é um e-mail automático. Por favor, não responda a esta mensagem.
+
 Comissão do Concurso UFJ`;
 
 const b64 = s => { let r = ''; for (const b of new TextEncoder().encode(s)) r += String.fromCharCode(b); return btoa(r); };
