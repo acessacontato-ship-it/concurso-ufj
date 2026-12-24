@@ -11,7 +11,7 @@ import { firebaseConfig } from './config.js';
 const $ = id => document.getElementById(id);
 const SITE = location.origin + location.pathname;
 const EMAIL = /^[^\s@;,<>"]+@[^\s@;,<>"]+\.[^\s@;,<>"]+$/;
-let candidatos = [], editando = null, gmail = null, aberto = null, volta = 0;
+let candidatos = [], editando = null, gmail = null, aberto = null, volta = 0, pedirDeNovo = false;
 
 /* ---------- tela ---------- */
 function tela(nome) {
@@ -34,7 +34,7 @@ const ERROS = {
   'auth/unauthorized-domain': DOMINIO,
   'auth/unauthorized-continue-uri': DOMINIO,
   'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Libere e tente de novo.',
-  'auth/popup-closed-by-user': 'A janela do Google foi fechada antes de terminar.',
+  'auth/popup-closed-by-user': 'A janela do Google foi fechada antes de terminar. Clique de novo para tentar.',
   'auth/cancelled-popup-request': 'A janela do Google foi fechada antes de terminar.',
   'auth/user-mismatch': 'Escolha a mesma conta Google com que você entrou no painel.',
   'auth/email-already-in-use': 'Este e-mail já tem uma conta que não foi criada por este painel. Apague a conta em Firebase > Authentication > Users e cadastre de novo.',
@@ -176,14 +176,33 @@ if (!firebaseConfig.apiKey) {
   }
 
   /* ---------- envio pelo Gmail de quem está logado ---------- */
+  // A permissão vale por cerca de 1 hora e sobrevive a recarregar a página: depois dela, cada envio é um clique.
+  const CHAVE = 'gmail-envio';
+  function guardar(g) { gmail = g; try { g ? sessionStorage.setItem(CHAVE, JSON.stringify(g)) : sessionStorage.removeItem(CHAVE); } catch {} }
+  function guardado() {
+    if (!gmail) try { gmail = JSON.parse(sessionStorage.getItem(CHAVE)); } catch {}
+    return gmail && gmail.de === auth.currentUser.uid && gmail.ate > Date.now() ? gmail.token : null;
+  }
   async function tokenGmail() {
-    if (gmail && gmail.ate > Date.now()) return gmail.token;
-    const p = new GoogleAuthProvider();
-    p.addScope('https://www.googleapis.com/auth/gmail.send');
-    p.setCustomParameters({ login_hint: auth.currentUser.email });
-    const r = await reauthenticateWithPopup(auth.currentUser, p);
-    gmail = { token: GoogleAuthProvider.credentialFromResult(r).accessToken, ate: Date.now() + 50 * 60000 };
-    return gmail.token;
+    if (guardado()) return gmail.token;
+    aviso('');
+    try {
+      for (;;) {
+        const escolha = new Promise(r => { $('e-abrir').onclick = () => r('abrir'); $('e-cancelar').onclick = () => r('cancelar'); });
+        const p = new GoogleAuthProvider();
+        p.addScope('https://www.googleapis.com/auth/gmail.send');
+        p.setCustomParameters({ login_hint: auth.currentUser.email, ...(pedirDeNovo && { prompt: 'consent' }) });
+        const janela = reauthenticateWithPopup(auth.currentUser, p).catch(e => ({ falhou: e }));
+        $('espera').hidden = false;
+        const r = await Promise.race([janela, escolha]);
+        if (r === 'abrir') continue;
+        if (r === 'cancelar') throw erro('Envio cancelado. O e-mail não saiu.');
+        if (r.falhou) throw r.falhou;
+        pedirDeNovo = false;
+        guardar({ token: GoogleAuthProvider.credentialFromResult(r).accessToken, de: auth.currentUser.uid, ate: Date.now() + 50 * 60000 });
+        return gmail.token;
+      }
+    } finally { $('espera').hidden = true; }
   }
   async function enviar(c, token) {
     if (!c.conta) await gerarAcesso(c);
@@ -193,7 +212,7 @@ if (!firebaseConfig.apiKey) {
     });
     if (!r.ok) {
       console.error(await r.text());
-      gmail = null;
+      guardar(null); pedirDeNovo = r.status === 403;
       throw erro(r.status === 403 ? 'O Gmail não autorizou o envio. Tente de novo e marque a permissão de enviar e-mails. Se continuar, use “Ver login e senha” e copie.' : 'O Gmail recusou o envio (' + r.status + ').');
     }
     c.enviadoEm = new Date().toISOString();
@@ -389,7 +408,7 @@ if (!firebaseConfig.apiKey) {
     const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
     try { await signInWithPopup(auth, p); } catch (e) { if (!/popup-closed|cancelled-popup/.test(e.code)) throw e; }
   });
-  $('sair').onclick = () => signOut(auth);
+  $('sair').onclick = () => { guardar(null); signOut(auth); };
 
   onAuthStateChanged(auth, async user => {
     candidatos = []; gmail = editando = aberto = null;

@@ -191,6 +191,10 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation:none}
 .abas [aria-pressed=true]{background:var(--azul);color:#fff;box-shadow:0 10px 22px -10px rgba(23,66,135,.7)}
 #palco a{color:var(--azul);font-weight:600}
 #palco .soft{width:fit-content;padding:12px 18px;border-radius:18px;background:rgba(255,255,255,.88)}
+#espera{position:fixed;z-index:20;left:50%;bottom:22px;transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:24px 26px;border-radius:26px;background:#fff;box-shadow:inset 0 0 0 1px var(--linha),0 30px 80px -20px rgba(15,35,71,.6)}
+#espera h2{margin-bottom:10px}
+#espera ol{margin:0 0 12px;padding-left:22px}
+#espera .acts{margin-top:16px}
 @media(max-width:600px){.player{border-radius:18px;margin:0 -6px}}
 </style>
 </head>
@@ -285,6 +289,12 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation:none}
 <p class="soft" id="l-vazia">Nenhum candidato cadastrado ainda.</p>
 </section>
 </main>
+<div id="espera" role="alertdialog" aria-labelledby="e-titulo" hidden>
+<h2 id="e-titulo">Falta autorizar na janela do Google</h2>
+<ol><li>Se aparecer “O Google não verificou este app”, clique em <b>Avançado</b> e depois em <b>Acessar ultra-physics…</b></li><li>Se houver uma caixinha de enviar e-mails, marque.</li><li>Clique em <b>Continuar</b>. O e-mail sai na hora.</li></ol>
+<p class="soft">Não vê a janela? Ela pode estar atrás desta. Esta autorização vale para todos os envios da próxima hora.</p>
+<div class="acts"><button id="e-abrir" type="button">Abrir a janela de novo</button><button class="alt" id="e-cancelar" type="button">Cancelar</button></div>
+</div>
 <script>
 /* Um ponto de luz só, que segue o ponteiro na beira dos vidros. Sem isto, a luz fica parada. */
 (() => {
@@ -312,6 +322,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation:none}
   }, { passive: true });
 })();
 </script>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>
