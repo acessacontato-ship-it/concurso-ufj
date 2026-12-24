@@ -5,81 +5,124 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#eaf4fb">
+<meta name="theme-color" content="#eef6fc">
 <title>Concurso UFJ: vídeos das provas</title>
 <link rel="icon" href="https://ufj.edu.br/wp-content/uploads/2026/01/cropped-PNG_VERTICAL_SEM_DESCRITOR.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light;--ink:#0f2347;--soft:#4a5b7a;--azul:#174287;--claro:#1988c4;--verde:#00704a;--ouro:#f7a70a;--linha:rgba(23,66,135,.16);--vidro:rgba(255,255,255,.72);--mal:#b3261e}
+:root{color-scheme:light;--ink:#0f2347;--soft:#3c4d6d;--azul:#174287;--claro:#1988c4;--verde:#00704a;--ouro:#f7a70a;--linha:rgba(23,66,135,.16);--mal:#b3261e;
+--branco:.6;--desfoque:blur(20px) saturate(150%);--r:28px;--calma:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{background:#eef6fc}
 body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 "Red Hat Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-.fundo{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#eef6fc,#fdfbf4)}
-.fundo i{position:absolute;border-radius:50%;filter:blur(80px)}
-.fundo i:nth-child(1){left:-14%;top:-18%;width:min(62vw,880px);height:min(62vw,880px);background:#b4dcf4}
-.fundo i:nth-child(2){right:-16%;top:6%;width:min(54vw,820px);height:min(54vw,820px);background:#ffe7b3}
-.fundo i:nth-child(3){left:16%;bottom:-46%;width:min(66vw,900px);height:min(54vw,620px);background:#d9ecc6;opacity:.7}
-.fundo i:nth-child(4){right:4%;bottom:-20%;width:min(38vw,620px);height:min(38vw,620px);background:#c0d0f4;opacity:.65}
-main,.topo{max-width:1080px;margin:auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+
+/* fundo: três faixas nas cores da UFJ, para o vidro ter o que mostrar */
+body{position:relative}
+.fundo{position:absolute;inset:0;min-height:100vh;min-height:100lvh;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(900px 700px at 0 0,#d6ebfa,rgba(214,235,250,0)),radial-gradient(900px 600px at 100% 0,#fff3d9,rgba(255,243,217,0)),linear-gradient(180deg,#f3f9fd,#fbfaf4 900px,#f1f7fb)}
+.fundo svg{position:absolute;top:0;left:50%;width:max(1600px,62.5vw);margin-left:calc(max(1600px,62.5vw)/-2);aspect-ratio:1.6;overflow:visible}
+@media(max-width:800px){
+.fundo svg{--w:max(1000px,170vw);top:170px;left:0;width:var(--w);margin-left:calc(60vw - .7*var(--w))}
+/* névoa atrás do título, presa ao texto: ele fica legível mesmo se quebrar em mais linhas ou se um aviso o empurrar */
+.fundo::after{content:"";position:absolute;inset:0 0 auto;height:230px;background:linear-gradient(#e6f2fb 40%,rgba(230,242,251,0))}
+.entrada>div:first-child,section>h1{position:relative}
+.entrada>div:first-child::before,section>h1::before{content:"";position:absolute;z-index:-1;inset:-400px -18px -78px;background:linear-gradient(#e6f2fb calc(100% - 180px),rgba(230,242,251,.9) calc(100% - 84px),rgba(230,242,251,0));pointer-events:none}
+}
+
+main,.topo{max-width:1160px;margin:auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
 .topo{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:22px;padding-bottom:10px}
 .logo{display:block;width:214px;aspect-ratio:2783/1211;overflow:hidden;position:relative}
 .logo img{position:absolute;width:129.04%;left:-14.88%;top:-34.2%;max-width:none}
 .logo b{font-size:20px;line-height:1.1;color:var(--azul)}
-main{padding-bottom:64px}
-h1{font-size:clamp(38px,7vw,62px);line-height:1.02;letter-spacing:-.03em;font-weight:700;margin:0;text-wrap:balance}
+main{padding-bottom:36px}
+h1{font-size:clamp(38px,6.4vw,78px);line-height:1;letter-spacing:-.035em;font-weight:700;margin:0;text-wrap:balance}
 h2{font-size:26px;line-height:1.15;letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
 h3{font-size:19px;line-height:1.25;margin:0}
 p{margin:0;text-wrap:pretty}
 .soft{color:var(--soft)}
-.vidro{background:var(--vidro);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border-radius:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 24px 60px -24px rgba(23,66,135,.35);padding:clamp(22px,4vw,34px)}
+.nb{white-space:nowrap}
+
+/* vidro: o corpo (::before) desfoca o fundo, a borda (::after) pega a luz */
+.vidro{position:relative;isolation:isolate;border-radius:var(--r);padding:clamp(22px,4vw,34px);box-shadow:0 1px 2px rgba(15,35,71,.06),0 14px 28px -14px rgba(15,35,71,.2),0 44px 72px -36px rgba(15,35,71,.38)}
+.vidro::before,.vidro::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.vidro::before{background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%),rgba(255,255,255,var(--branco));-webkit-backdrop-filter:var(--desfoque);backdrop-filter:var(--desfoque)}
+.vidro::after{padding:1.5px;background:linear-gradient(150deg,#fff 8%,rgba(255,255,255,.45) 38%,rgba(255,255,255,.25) 62%,rgba(255,255,255,.95) 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* vidro grosso: a beira desfoca menos que o miolo, como uma lente */
+.lente{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none;padding:9px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.luz{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none;opacity:.6}
+.lente i,.luz i{position:absolute;left:-230px;top:-230px;width:460px;height:460px;border-radius:50%;background:radial-gradient(closest-side,#fff,rgba(255,255,255,.55) 35%,rgba(255,255,255,0));transform:translate3d(90px,0,0)}
+.sombra{position:absolute;inset:0;z-index:-2;border-radius:inherit;pointer-events:none;box-shadow:0 1px 2px rgba(23,66,135,.1),0 16px 30px -14px rgba(23,66,135,.26),0 50px 80px -40px rgba(23,66,135,.42)}
+.cartao,.guia{box-shadow:none}
+@media(min-width:801px){
+.luz i{left:-300px;top:-300px;width:600px;height:600px}
+.cartao::before,.guia::before{inset:9px;border-radius:calc(var(--r) - 9px)}
+.lente{-webkit-backdrop-filter:blur(3px) saturate(170%) brightness(1.06);backdrop-filter:blur(3px) saturate(170%) brightness(1.06);background:rgba(190,217,243,.4)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.vidro::before{background:rgba(255,255,255,.94)}.lente{background:rgba(255,255,255,.7)}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.vidro::before{background:rgba(255,255,255,.97)}}
+
 :focus-visible{outline:3px solid var(--claro);outline-offset:3px}
 label{display:grid;gap:6px;font-weight:600;font-size:16px}
 label small{font-weight:400;font-size:15px;color:var(--soft)}
-input,textarea{font:400 17px/1.4 "Red Hat Text","Segoe UI",sans-serif;color:var(--ink);background:rgba(255,255,255,.9);border:1px solid #8797b3;border-radius:14px;padding:12px 14px;width:100%}
+input,textarea{font:400 17px/1.4 "Red Hat Text","Segoe UI",sans-serif;color:var(--ink);background:rgba(255,255,255,.82);border:1px solid #6d7f9e;border-radius:14px;padding:12px 14px;width:100%;box-shadow:inset 0 2px 4px -1px rgba(15,35,71,.12);transition:background .2s}
+::placeholder{color:var(--soft);opacity:1}
+input:focus,textarea:focus{outline:3px solid transparent;background:#fff;border-color:var(--azul);box-shadow:0 0 0 1px var(--azul),0 0 0 5px rgba(25,136,196,.42)}
 textarea{min-height:104px;resize:vertical;font-size:16px}
 input[readonly],textarea[readonly]{background:rgba(255,255,255,.5)}
 form{display:grid;gap:16px}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 22px;border-radius:99px;border:0;background:var(--azul);color:#fff;font:600 16px "Red Hat Text","Segoe UI",sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 10px 22px -10px rgba(23,66,135,.7);transition:transform .15s,background .15s}
+button,.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 22px;border-radius:99px;border:0;background:var(--azul);color:#fff;font:600 16px "Red Hat Text","Segoe UI",sans-serif;text-decoration:none;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 22px -10px rgba(23,66,135,.7);transition:transform .2s var(--calma),background .2s}
 button:hover,.btn:hover{background:#0f3270}
 button:active,.btn:active{transform:scale(.98)}
 button:disabled{opacity:.55;cursor:wait}
 .alt{background:rgba(255,255,255,.85);color:var(--azul);box-shadow:inset 0 0 0 1px var(--linha)}
 .alt:hover{background:#fff}
-.txt{background:none!important;box-shadow:none;color:var(--azul);padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+.txt{background:none!important;box-shadow:none;color:var(--azul);padding:0 8px;margin:0 -8px;text-decoration:underline;text-underline-offset:3px}
+.txt:hover{text-decoration-thickness:2px}
 .mal{color:var(--mal)}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 #aviso{position:sticky;top:12px;z-index:5;border-radius:18px;padding:14px 18px;margin:8px 0 16px;background:#fff;box-shadow:inset 0 0 0 1px var(--linha),0 14px 30px -16px rgba(23,66,135,.5);font-weight:500}
 #aviso.erro{color:var(--mal);box-shadow:inset 0 0 0 1.5px var(--mal)}
 
-.entrada{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,64px);align-items:center;padding:clamp(18px,5vh,56px) 0 clamp(28px,6vh,60px)}
-.entrada .lead{font-size:clamp(18px,2.4vw,21px);margin-top:18px;max-width:34ch;color:var(--soft)}
-.entrada form button{width:100%}
-.passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.passos li{padding:22px}
-.passos svg{width:44px;height:44px;margin-bottom:12px;display:block}
+.entrada{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,5vw,72px);align-items:center;padding:clamp(18px,3vh,56px) 0 clamp(28px,5vh,60px)}
+.entrada .lead{font-size:clamp(18px,1.7vw,22px);margin-top:22px;max-width:32ch;color:var(--soft)}
+.cartao{padding:clamp(24px,3.4vw,42px);padding-bottom:clamp(14px,2vw,24px)}
+#f-login{gap:18px}
+#f-login input{min-height:52px}
+#f-login button{width:100%;min-height:54px;margin-top:4px;font-size:17px;overflow:hidden}
+#f-login button:disabled{opacity:1;background:#3c5f99}
+#f-login button:disabled::before{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff}
+#esqueci{margin-top:8px}
+.guia{padding:clamp(20px,2.4vw,30px) clamp(20px,2.6vw,34px);--branco:.72}
+.passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,3vw,44px)}
+.passos svg{width:44px;height:44px;margin-bottom:12px;display:block;overflow:visible}
 .passos p{margin-top:6px;color:var(--soft)}
 .pe{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;margin-top:22px}
-@media(max-width:800px){.entrada{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:14px}.passos{grid-template-columns:minmax(0,1fr);gap:12px}.passos li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 16px}.passos svg{grid-row:1/3;margin:0}.logo{width:176px}}
 
 #t-candidato{padding-top:clamp(20px,6vh,60px)}
-#meus{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px;max-width:720px}
-#meus a{display:flex;align-items:center;gap:20px;color:var(--ink);text-decoration:none}
+#t-candidato h1{font-size:clamp(34px,5vw,58px);max-width:11em}
+#meus{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px;max-width:800px}
+#vazio{width:fit-content;padding:14px 20px;border-radius:18px;background:rgba(255,255,255,.88)}
+#meus a{display:flex;align-items:center;gap:20px;color:var(--ink);text-decoration:none;--branco:.7}
 #meus a:hover h3{text-decoration:underline}
-.play{flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--azul);box-shadow:0 12px 24px -10px rgba(23,66,135,.8)}
+.play{flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--azul);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 24px -10px rgba(23,66,135,.8);transition:transform .35s var(--calma)}
+#meus a:hover .play{transform:scale(1.06)}
 .play svg{width:28px;height:28px;margin-left:4px}
 
+/* painel: vidro mais fechado e nada se mexendo atrás */
 #t-admin{padding-top:12px}
+#t-admin .vidro{--branco:.8}
+body:has(#t-admin:not([hidden])) .fundo svg{opacity:.5}
+@media(min-width:801px){body:has(#t-candidato:not([hidden])) .fundo svg{left:calc(50% - 150px)}}
 .num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
-.num div{padding:16px 18px;border-radius:22px}
+.num div{padding:16px 18px;--r:22px}
 .num b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .num span{font-size:15px;color:var(--soft)}
 .barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
-.barra input{flex:1 1 220px;border-radius:99px;padding-left:20px}
+.barra input{flex:1 1 220px;border-radius:99px;padding-left:20px;min-height:48px}
 .bloco{margin-bottom:18px}
 #lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-#lista li{padding:18px 20px;border-radius:22px}
+#lista li{padding:18px 20px;--r:22px;--branco:.88;--desfoque:none;box-shadow:0 14px 28px -18px rgba(15,35,71,.3)}
 .cab{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:start}
 .cab p{overflow-wrap:anywhere}
 .selos{display:flex;flex-wrap:wrap;gap:6px}
@@ -89,12 +132,62 @@ button:disabled{opacity:.55;cursor:wait}
 #lista button,#lista .btn{min-height:44px;padding:0 17px;font-size:15px}
 .msg{margin-top:14px;display:grid;gap:10px}
 .msg textarea{min-height:250px}
+
+/* movimento: só transform e opacity; sem animação tudo já está no lugar */
+@media(prefers-reduced-motion:no-preference){
+.fundo svg{animation:surge 1.6s var(--calma) backwards}
+.fundo .f2{animation-delay:.12s}.fundo .f3{animation-delay:.24s}
+.entrada h1{animation:sobe .8s var(--calma) backwards}
+.entrada .lead{animation:sobe .8s .08s var(--calma) backwards}
+.cartao{animation:chega 1s .12s var(--calma) backwards}
+.guia{animation:chega 1s .3s var(--calma) backwards}
+.cartao::before,.cartao::after,.cartao>*{animation:aparece .5s .12s ease-out backwards}
+.guia::before,.guia::after,.guia>*,#t-login>h2{animation:aparece .5s .3s ease-out backwards}
+.cartao>form{animation-delay:.3s}
+#esqueci{animation-delay:.42s}
+.cartao :is(.lente,.luz) i{animation:volta 2.6s .5s cubic-bezier(.45,0,.2,1) backwards}
+.passos li{animation:sobe .7s var(--calma) backwards;animation-delay:calc(.42s + var(--n,0)*.11s)}
+.passos li:nth-child(2){--n:1}.passos li:nth-child(3){--n:2}
+.passos svg>*{transform-box:view-box}
+.aba{transform-origin:22px 14px;animation:fecha .7s 1s var(--calma) backwards}
+.arco{animation:tranca .6s 1.2s cubic-bezier(.5,0,.2,1) backwards}
+.toca{transform-origin:22px 22px;animation:toca .7s 1.4s var(--calma) backwards}
+#t-candidato h1{animation:sobe .7s var(--calma) backwards}
+#meus li{animation:chega .8s .08s var(--calma) backwards}
+#f-login button::after{content:"";position:absolute;inset:0 auto 0 0;width:38%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.26),rgba(255,255,255,0));transform:translateX(-110%)}
+#f-login button:hover::after{transform:translateX(380%);transition:transform .9s var(--calma)}
+#f-login button:disabled::before{animation:gira .8s linear infinite}
+}
+/* fundo vivo só onde há mouse; no celular ele entra e descansa, para não pesar */
+@media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+.fundo .f1{animation:surge 1.6s var(--calma) backwards,onda1 28s 1.2s ease-in-out infinite alternate}
+.fundo .f2{animation:surge 1.6s .12s var(--calma) backwards,onda2 36s 1.2s ease-in-out infinite alternate}
+.fundo .f3{animation:surge 1.6s .24s var(--calma) backwards,onda3 32s 1.2s ease-in-out infinite alternate}
+body:has(#t-admin:not([hidden])) .fundo svg{animation:none}
+}
+@keyframes surge{from{opacity:0;translate:60px -40px}}
+@keyframes sobe{from{opacity:0;transform:translateY(18px)}}
+@keyframes chega{from{transform:translateY(36px) scale(.975)}}
+@keyframes aparece{from{opacity:0}}
+@keyframes volta{0%{transform:translate3d(-40px,380px,0)}45%{transform:translate3d(60px,0,0)}75%{transform:translate3d(430px,20px,0)}}
+@keyframes fecha{from{transform:scaleY(-.55)}}
+@keyframes tranca{from{transform:translateY(-6px)}}
+@keyframes toca{from{transform:scale(.4)}}
+@keyframes gira{to{transform:rotate(1turn)}}
+@keyframes onda1{to{transform:translate3d(-46px,26px,0) rotate(2.4deg)}}
+@keyframes onda2{to{transform:translate3d(38px,-30px,0) rotate(-2.6deg)}}
+@keyframes onda3{to{transform:translate3d(-34px,34px,0) rotate(-3deg)}}
+
+@media(max-width:800px){.entrada h1{font-size:clamp(30px,10vw,52px)}.entrada{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:14px}.entrada .lead{max-width:36ch;margin-top:14px}.passos{grid-template-columns:minmax(0,1fr);gap:22px}.passos li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 16px}.passos svg{grid-row:1/3;margin:0}.logo{width:176px}}
 @media(max-width:520px){.num b{font-size:28px}.num div{padding:13px 12px}.num span{font-size:14px;line-height:1.25;display:block}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="fundo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="fundo" aria-hidden="true">
+<svg class="f1" viewBox="0 0 1600 1000"><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="1195" y1="-60" x2="735" y2="790"><stop offset="0" stop-color="#1988c4"/><stop offset="0.4" stop-color="#1a62ab"/><stop offset="0.68" stop-color="#1988c4"/><stop offset="1" stop-color="#8fd0f2"/></linearGradient><linearGradient id="h1" gradientUnits="userSpaceOnUse" x1="1195" y1="-60" x2="735" y2="790"><stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="0.4" stop-color="#fff" stop-opacity="1"/><stop offset="0.68" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m1" maskUnits="userSpaceOnUse" x="0" y="-300" width="2400" height="1500"><path fill="url(#h1)" d="M0-300H2400V1200H0Z"/></mask><g fill="url(#g1)" fill-opacity="0.105" mask="url(#m1)"><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C971 799 1360 698 1389 469 1418 240 1119 161 1216 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C966 798 1353 696 1381 469 1409 241 1110 161 1204 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C960 797 1345 693 1372 468 1399 241 1100 162 1190 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C954 796 1336 689 1362 467 1388 242 1090 163 1175 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C947 794 1327 686 1351 466 1376 243 1079 164 1159 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C940 793 1317 682 1340 465 1363 244 1067 165 1142 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C932 791 1307 679 1329 464 1350 244 1054 166 1124 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C924 790 1297 675 1316 462 1336 245 1041 168 1106 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C916 788 1286 671 1304 461 1322 246 1028 169 1087 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C908 787 1275 667 1291 460 1308 247 1015 170 1068 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C900 785 1263 662 1278 459 1293 248 1001 171 1048 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C891 783 1251 658 1265 457 1278 248 986 173 1027 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C882 781 1240 654 1251 456 1262 249 972 174 1007 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C873 780 1227 649 1237 455 1247 250 957 175 985 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C864 778 1215 644 1223 453 1231 251 942 177 964 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C855 776 1202 640 1208 452 1214 252 926 178 942 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C845 774 1190 635 1194 451 1198 253 911 179 920 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C835 772 1177 630 1179 449 1181 254 895 181 897 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C826 770 1163 625 1164 448 1164 255 879 182 874 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C816 768 1150 620 1148 446 1146 256 862 184 851 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C806 766 1137 615 1133 445 1129 257 846 185 827 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C796 764 1123 610 1117 443 1111 258 829 187 803 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C785 762 1109 605 1101 442 1093 259 812 188 779 -140Z"/><path d="M1225 -140C1125 160 1425 240 1395 470 1365 700 975 800 395 900L395 900C775 760 1095 600 1085 440 1075 260 795 190 755 -140Z"/></g></svg>
+<svg class="f2" viewBox="0 0 1600 1000"><linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="1640" y1="330" x2="730" y2="800"><stop offset="0" stop-color="#00704a"/><stop offset="0.45" stop-color="#4f9a35"/><stop offset="0.75" stop-color="#9cc756"/><stop offset="1" stop-color="#d5e8ae"/></linearGradient><linearGradient id="h2" gradientUnits="userSpaceOnUse" x1="1640" y1="330" x2="730" y2="800"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.45" stop-color="#fff" stop-opacity="1"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m2" maskUnits="userSpaceOnUse" x="0" y="-300" width="2400" height="1500"><path fill="url(#h2)" d="M0-300H2400V1200H0Z"/></mask><g fill="url(#g2)" fill-opacity="0.1" mask="url(#m2)"><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C759 772 1031 748 1232 594 1422 445 1642 200 2240 262Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C757 774 1033 751 1234 599 1424 453 1644 213 2240 279Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C756 777 1034 756 1236 605 1426 461 1647 228 2240 298Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C754 780 1036 760 1239 611 1429 470 1651 244 2240 319Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C752 783 1038 765 1241 618 1431 479 1654 262 2240 341Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C749 786 1041 771 1244 625 1434 489 1658 280 2240 365Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C747 789 1043 776 1247 633 1437 500 1661 299 2240 389Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C745 793 1045 782 1250 641 1440 511 1665 319 2240 415Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C742 796 1048 788 1253 649 1443 522 1669 340 2240 441Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C740 800 1050 794 1257 657 1447 534 1673 361 2240 468Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C737 804 1053 800 1260 665 1450 546 1678 382 2240 495Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C735 808 1055 806 1264 674 1454 558 1682 404 2240 523Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C732 812 1058 812 1267 683 1457 570 1686 427 2240 552Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C729 816 1061 819 1271 692 1461 583 1691 450 2240 581Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C727 820 1063 826 1274 701 1464 596 1696 473 2240 611Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C724 824 1066 832 1278 710 1468 609 1700 497 2240 642Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C721 828 1069 839 1282 720 1472 622 1705 521 2240 672Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C718 833 1072 846 1286 730 1476 635 1710 546 2240 704Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C715 837 1075 853 1290 739 1480 649 1715 571 2240 735Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C712 842 1078 860 1294 749 1484 663 1720 596 2240 768Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C709 846 1081 868 1298 759 1488 677 1725 622 2240 800Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C706 851 1084 875 1302 769 1492 691 1730 647 2240 833Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C703 855 1087 882 1306 780 1496 705 1735 674 2240 866Z"/><path d="M2240 250C1640 190 1420 440 1230 590 1030 745 760 770 270 880L270 880C700 860 1090 890 1310 790 1500 720 1740 700 2240 900Z"/></g></svg>
+<svg class="f3" viewBox="0 0 1600 1000"><linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="1605" y1="40" x2="975" y2="500"><stop offset="0" stop-color="#ffc95e"/><stop offset="0.5" stop-color="#f7a70a"/><stop offset="1" stop-color="#ffe3a3"/></linearGradient><linearGradient id="h3" gradientUnits="userSpaceOnUse" x1="1605" y1="40" x2="975" y2="500"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.5" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m3" maskUnits="userSpaceOnUse" x="0" y="-300" width="2400" height="1500"><path fill="url(#h3)" d="M0-300H2400V1200H0Z"/></mask><g fill="url(#g3)" fill-opacity="0.115" mask="url(#m3)"><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L767 658C964 559 1013 469 1123 338 1272 167 1602 56 2205 290Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L770 656C962 557 1011 467 1119 336 1268 164 1597 52 2205 276Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L773 653C959 554 1008 464 1116 333 1263 160 1592 46 2205 261Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L777 651C957 552 1006 462 1112 331 1258 155 1586 40 2205 244Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L781 648C954 549 1003 459 1107 328 1252 151 1580 33 2205 226Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L785 644C952 547 999 457 1103 324 1246 146 1574 27 2205 207Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L789 641C949 544 996 454 1098 321 1240 140 1567 20 2205 187Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L794 638C946 541 993 451 1093 318 1234 135 1560 12 2205 166Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L798 634C943 538 989 448 1088 314 1227 129 1553 5 2205 145Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L803 631C940 535 986 445 1083 311 1220 124 1546 -3 2205 123Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L808 627C937 532 982 442 1078 307 1213 118 1539 -11 2205 101Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L813 623C933 528 978 438 1072 303 1206 112 1531 -19 2205 78Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L818 619C930 525 974 435 1067 299 1199 106 1523 -28 2205 55Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L823 615C927 522 970 432 1061 295 1192 100 1515 -36 2205 31Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L828 611C923 518 966 428 1055 291 1184 93 1507 -45 2205 7Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L833 607C920 515 962 425 1049 287 1177 87 1499 -53 2205 -18Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L838 603C916 511 958 421 1043 283 1169 80 1491 -62 2205 -43Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L844 599C912 507 954 417 1037 279 1161 74 1482 -71 2205 -68Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L849 594C909 504 949 414 1031 274 1153 67 1474 -81 2205 -94Z"/><path d="M2205 300C1605 60 1275 170 1125 340 1015 470 965 560 765 660L855 590C905 500 945 410 1025 270 1145 60 1465 -90 2205 -120Z"/></g></svg>
+</div>
 <header class="topo">
 <span class="logo"><img src="https://files.cercomp.ufg.br/weby/up/393/o/PNG_HORIZONTAL_COM_DESCRITOR.png" alt="UFJ, Universidade Federal de Jataí" onerror="this.parentNode.innerHTML='<b>Universidade Federal de Jataí</b>'"></span>
 <button id="sair" class="alt" type="button" hidden>Sair</button>
@@ -108,9 +201,9 @@ button:disabled{opacity:.55;cursor:wait}
 <div class="entrada">
 <div>
 <h1>Vídeo da sua prova</h1>
-<p class="lead">Concurso UFJ. Entre com o login e a senha que a comissão enviou para o seu e-mail.</p>
+<p class="lead">Concurso UFJ. Entre com o login e a senha que a comissão enviou para o seu <span class="nb">e-mail</span>.</p>
 </div>
-<div class="vidro">
+<div class="vidro cartao"><span class="sombra" aria-hidden="true"></span><span class="lente" aria-hidden="true"><i></i></span><span class="luz" aria-hidden="true"><i></i></span>
 <form id="f-login">
 <label>E-mail<input id="email" type="email" autocomplete="username" required></label>
 <label>Senha<input id="senha" type="password" autocomplete="current-password" autocapitalize="none" required></label>
@@ -120,11 +213,13 @@ button:disabled{opacity:.55;cursor:wait}
 </div>
 </div>
 <h2>Como acessar</h2>
+<div class="vidro guia"><span class="sombra" aria-hidden="true"></span><span class="lente" aria-hidden="true"><i></i></span><span class="luz" aria-hidden="true"><i></i></span>
 <ol class="passos">
-<li class="vidro"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="9" width="38" height="27" rx="7" fill="#1988c4"/><path d="M6 14l16 12 16-12" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Abra o e-mail da comissão</h3><p>O login e a senha chegam no e-mail da sua inscrição. Se não achar, veja no spam.</p></li>
-<li class="vidro"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="7" y="19" width="30" height="21" rx="7" fill="#174287"/><path d="M14 19v-5a8 8 0 0116 0v5" fill="none" stroke="#174287" stroke-width="4"/><circle cx="22" cy="28" r="3.4" fill="#f7a70a"/><path d="M22 29v5" stroke="#f7a70a" stroke-width="3" stroke-linecap="round"/></svg><h3>Entre nesta página</h3><p>Copie a senha como ela veio, com os traços. O acesso é individual.</p></li>
-<li class="vidro"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="#79ac2b"/><path d="M18 14.5v15l12-7.5z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><h3>Assista ao seu vídeo</h3><p>Ele abre em outra aba, no OneDrive ou no Google Drive. Não precisa ter conta neles.</p></li>
+<li><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="9" width="38" height="27" rx="7" fill="#1988c4"/><path class="aba" d="M6 14l16 12 16-12" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Abra o e-mail da comissão</h3><p>O login e a senha chegam no <span class="nb">e-mail</span> da sua inscrição. Se não achar, veja no spam.</p></li>
+<li><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="7" y="19" width="30" height="21" rx="7" fill="#174287"/><path class="arco" d="M14 21v-7a8 8 0 0116 0v7" fill="none" stroke="#174287" stroke-width="4"/><circle cx="22" cy="28" r="3.4" fill="#f7a70a"/><path d="M22 29v5" stroke="#f7a70a" stroke-width="3" stroke-linecap="round"/></svg><h3>Entre nesta página</h3><p>Copie a senha como ela veio, com os traços. O acesso é individual.</p></li>
+<li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="#79ac2b"/><path class="toca" d="M18 14.5v15l12-7.5z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><h3>Assista ao seu vídeo</h3><p>Ele abre em outra aba, no OneDrive ou no Google Drive. Não precisa ter conta neles.</p></li>
 </ol>
+</div>
 <div class="pe"><p class="soft">Página temporária, disponível por tempo limitado.</p><button class="txt" id="google" type="button">Sou da comissão</button></div>
 </section>
 
@@ -176,6 +271,33 @@ button:disabled{opacity:.55;cursor:wait}
 <p class="soft" id="l-vazia">Nenhum candidato cadastrado ainda.</p>
 </section>
 </main>
+<script>
+/* Um ponto de luz só, que segue o ponteiro na beira dos vidros. Sem isto, a luz fica parada. */
+(() => {
+  if (!matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches) return;
+  let luzes, alvo, anda = 0;
+  const passo = () => {
+    let falta = 0;
+    const cx = luzes.map(l => l.el.parentNode.getBoundingClientRect());
+    luzes.forEach((l, i) => {
+      const dx = alvo[0] - cx[i].left - l.x, dy = alvo[1] - cx[i].top - l.y;
+      l.x += dx * .12; l.y += dy * .12; falta = Math.max(falta, Math.abs(dx) + Math.abs(dy));
+      l.el.style.transform = `translate3d(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px,0)`;
+    });
+    anda = falta > .5 ? requestAnimationFrame(passo) : 0;
+  };
+  addEventListener('pointermove', e => {
+    if (document.getElementById('t-login').hidden) return;
+    if (!luzes) luzes = [...document.querySelectorAll('.lente i,.luz i')].map(el => {
+      const m = new DOMMatrix(getComputedStyle(el).transform);
+      el.style.animation = 'none';
+      return { el, x: m.e, y: m.f };
+    });
+    alvo = [e.clientX, e.clientY];
+    if (!anda) anda = requestAnimationFrame(passo);
+  }, { passive: true });
+})();
+</script>
 <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
