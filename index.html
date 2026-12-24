@@ -5,93 +5,177 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#eaf4fb">
 <title>Concurso UFJ: vídeos das provas</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<link rel="icon" href="https://ufj.edu.br/wp-content/uploads/2026/01/cropped-PNG_VERTICAL_SEM_DESCRITOR.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#14171c,#f1f3f6);--soft:light-dark(#565d68,#a9b1bd);--line:light-dark(#c9ced6,#3a424d);--blue:light-dark(#1747d1,#8eabff);--on:light-dark(#ffffff,#0f1216);--tint:light-dark(#eaf0ff,#1a2440);--bad:light-dark(#b3261e,#ff9d94)}
+:root{color-scheme:light;--ink:#0f2347;--soft:#4a5b7a;--azul:#174287;--claro:#1988c4;--verde:#00704a;--ouro:#f7a70a;--linha:rgba(23,66,135,.16);--vidro:rgba(255,255,255,.72);--mal:#b3261e}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
-header{background:#1747d1;color:#fff;padding:clamp(24px,5vw,48px) max(5vw,16px)}
-.in{max-width:880px;margin:auto}
-.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
-h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800;margin:0}
-header p{margin:8px 0 0;font-size:18px}
-main{padding:clamp(20px,4vw,40px) max(5vw,16px) 64px}
-h2{font-size:clamp(24px,4.5vw,34px);line-height:1.12;font-weight:800;margin:0 0 16px;text-wrap:balance}
-h3{font-size:20px;line-height:1.25;margin:0}
-p{max-width:65ch}
-ul{list-style:none;margin:0;padding:0}
-#lista>li,#meus>li{border-top:1px solid var(--line);padding:18px 0}
-:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-form{display:grid;gap:16px;max-width:460px}
-label{display:grid;gap:6px;font-weight:600}
-label small{font-weight:400;color:var(--soft)}
-input,textarea{font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:6px;padding:11px 12px;width:100%}
-textarea{min-height:110px;resize:vertical}
-#v-texto{min-height:270px;font-weight:400}
-input[readonly]{background:var(--tint)}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--on);font:600 16px Archivo,Arial,sans-serif;text-decoration:none;cursor:pointer}
-button:hover,.btn:hover{text-decoration:underline}
+html{background:#eef6fc}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 "Red Hat Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.fundo{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#eef6fc,#fdfbf4)}
+.fundo i{position:absolute;border-radius:50%;filter:blur(80px)}
+.fundo i:nth-child(1){left:-14%;top:-18%;width:62vw;height:62vw;background:#a9d8f3}
+.fundo i:nth-child(2){right:-16%;top:6%;width:54vw;height:54vw;background:#ffe3a3}
+.fundo i:nth-child(3){left:14%;bottom:-34%;width:66vw;height:54vw;background:#cfe8b4;opacity:.8}
+.fundo i:nth-child(4){right:4%;bottom:-20%;width:38vw;height:38vw;background:#b5c9f3;opacity:.7}
+main,.topo{max-width:1080px;margin:auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:22px;padding-bottom:10px}
+.logo{display:block;width:214px;aspect-ratio:2783/1211;overflow:hidden;position:relative}
+.logo img{position:absolute;width:129.04%;left:-14.88%;top:-34.2%;max-width:none}
+.logo b{font-size:20px;line-height:1.1;color:var(--azul)}
+main{padding-bottom:64px}
+h1{font-size:clamp(38px,7vw,62px);line-height:1.02;letter-spacing:-.03em;font-weight:700;margin:0;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
+h3{font-size:19px;line-height:1.25;margin:0}
+p{margin:0;text-wrap:pretty}
+.soft{color:var(--soft)}
+.vidro{background:var(--vidro);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border-radius:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 24px 60px -24px rgba(23,66,135,.35);padding:clamp(22px,4vw,34px)}
+:focus-visible{outline:3px solid var(--claro);outline-offset:3px}
+label{display:grid;gap:6px;font-weight:600;font-size:16px}
+label small{font-weight:400;font-size:15px;color:var(--soft)}
+input,textarea{font:400 17px/1.4 "Red Hat Text","Segoe UI",sans-serif;color:var(--ink);background:rgba(255,255,255,.9);border:1px solid #8797b3;border-radius:14px;padding:12px 14px;width:100%}
+textarea{min-height:104px;resize:vertical;font-size:16px}
+input[readonly],textarea[readonly]{background:rgba(255,255,255,.5)}
+form{display:grid;gap:16px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 22px;border-radius:99px;border:0;background:var(--azul);color:#fff;font:600 16px "Red Hat Text","Segoe UI",sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 10px 22px -10px rgba(23,66,135,.7);transition:transform .15s,background .15s}
+button:hover,.btn:hover{background:#0f3270}
+button:active,.btn:active{transform:scale(.98)}
 button:disabled{opacity:.55;cursor:wait}
-.alt{background:transparent;color:var(--blue)}
-.del{background:transparent;color:var(--bad);border-color:var(--bad)}
-.sair{background:transparent;color:#fff;border-color:#fff}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.soft{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
-.box{background:var(--tint);border-radius:8px;padding:20px;margin-bottom:28px}
-.box form{max-width:none}
-.vid{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}
-hr{border:0;border-top:1px solid var(--line);margin:28px 0;max-width:460px}
-#aviso{border-radius:6px;padding:12px 16px;margin:0 0 20px;background:var(--tint);max-width:none}
-#aviso.erro{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.alt{background:rgba(255,255,255,.85);color:var(--azul);box-shadow:inset 0 0 0 1px var(--linha)}
+.alt:hover{background:#fff}
+.txt{background:none!important;box-shadow:none;color:var(--azul);padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+.mal{color:var(--mal)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+#aviso{position:sticky;top:12px;z-index:5;border-radius:18px;padding:14px 18px;margin:8px 0 16px;background:#fff;box-shadow:inset 0 0 0 1px var(--linha),0 14px 30px -16px rgba(23,66,135,.5);font-weight:500}
+#aviso.erro{color:var(--mal);box-shadow:inset 0 0 0 1.5px var(--mal)}
+
+.entrada{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,64px);align-items:center;padding:clamp(18px,5vh,56px) 0 clamp(28px,6vh,60px)}
+.entrada .lead{font-size:clamp(18px,2.4vw,21px);margin-top:18px;max-width:34ch;color:var(--soft)}
+.entrada form button{width:100%}
+.passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.passos li{padding:22px}
+.passos svg{width:44px;height:44px;margin-bottom:12px;display:block}
+.passos p{margin-top:6px;color:var(--soft)}
+.pe{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;margin-top:22px}
+@media(max-width:800px){.entrada{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:14px}.passos{grid-template-columns:minmax(0,1fr);gap:12px}.passos li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 16px}.passos svg{grid-row:1/3;margin:0}.logo{width:176px}}
+
+#t-candidato{padding-top:clamp(20px,6vh,60px)}
+#meus{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px;max-width:720px}
+#meus a{display:flex;align-items:center;gap:20px;color:var(--ink);text-decoration:none}
+#meus a:hover h3{text-decoration:underline}
+.play{flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--azul);box-shadow:0 12px 24px -10px rgba(23,66,135,.8)}
+.play svg{width:28px;height:28px;margin-left:4px}
+
+#t-admin{padding-top:12px}
+.num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.num div{padding:16px 18px;border-radius:22px}
+.num b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.num span{font-size:15px;color:var(--soft)}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.barra input{flex:1 1 220px;border-radius:99px;padding-left:20px}
+.bloco{margin-bottom:18px}
+#lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#lista li{padding:18px 20px;border-radius:22px}
+.cab{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:start}
+.cab p{overflow-wrap:anywhere}
+.selos{display:flex;flex-wrap:wrap;gap:6px}
+.selo{font-size:14px;font-weight:600;border-radius:99px;padding:3px 11px;background:#fff1d3;color:#6b4300}
+.selo.ok{background:#dcf1e6;color:#00563a}
+#lista .acts{margin-top:14px;gap:8px}
+#lista button,#lista .btn{min-height:44px;padding:0 17px;font-size:15px}
+.msg{margin-top:14px;display:grid;gap:10px}
+.msg textarea{min-height:250px}
+@media(max-width:520px){.num b{font-size:28px}.num div{padding:13px 12px}.num span{font-size:14px;line-height:1.25;display:block}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="in bar"><div><h1>Concurso UFJ</h1><p>Vídeos das provas</p></div><button id="sair" class="sair" type="button" hidden>Sair</button></div></header>
-<main><div class="in">
+<div class="fundo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<header class="topo">
+<span class="logo"><img src="https://files.cercomp.ufg.br/weby/up/393/o/PNG_HORIZONTAL_COM_DESCRITOR.png" alt="UFJ, Universidade Federal de Jataí" onerror="this.parentNode.innerHTML='<b>Universidade Federal de Jataí</b>'"></span>
+<button id="sair" class="alt" type="button" hidden>Sair</button>
+</header>
+<main>
 <p id="aviso" role="status" hidden></p>
 
-<section id="t-carregando"><p>Carregando…</p></section>
+<section id="t-carregando"><p class="soft">Carregando…</p></section>
 
 <section id="t-login" hidden>
-<h2>Entrar</h2>
+<div class="entrada">
+<div>
+<h1>Vídeo da sua prova</h1>
+<p class="lead">Concurso UFJ. Entre com o login e a senha que a comissão enviou para o seu e-mail.</p>
+</div>
+<div class="vidro">
 <form id="f-login">
 <label>E-mail<input id="email" type="email" autocomplete="username" required></label>
-<label>Senha<input id="senha" type="password" autocomplete="current-password" required></label>
-<div class="acts"><button>Entrar</button><button class="alt" id="esqueci" type="button">Esqueci a senha</button></div>
+<label>Senha<input id="senha" type="password" autocomplete="current-password" autocapitalize="none" required></label>
+<button>Entrar</button>
 </form>
-<p class="soft">O login e a senha foram enviados pela comissão para o seu e-mail. Se perdeu a senha, escreva o e-mail e use “Esqueci a senha”.</p>
-<hr>
-<button class="alt" id="google" type="button">Comissão: entrar com Google</button>
+<button class="txt" id="esqueci" type="button">Esqueci a senha</button>
+</div>
+</div>
+<h2>Como acessar</h2>
+<ol class="passos">
+<li class="vidro"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="9" width="38" height="27" rx="7" fill="#1988c4"/><path d="M6 14l16 12 16-12" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Abra o e-mail da comissão</h3><p>O login e a senha chegam no e-mail da sua inscrição. Se não achar, veja no spam.</p></li>
+<li class="vidro"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="7" y="19" width="30" height="21" rx="7" fill="#174287"/><path d="M14 19v-5a8 8 0 0116 0v5" fill="none" stroke="#174287" stroke-width="4"/><circle cx="22" cy="28" r="3.4" fill="#f7a70a"/><path d="M22 29v5" stroke="#f7a70a" stroke-width="3" stroke-linecap="round"/></svg><h3>Entre nesta página</h3><p>Copie a senha como ela veio, com os traços. O acesso é individual.</p></li>
+<li class="vidro"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="#79ac2b"/><path d="M18 14.5v15l12-7.5z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><h3>Assista ao seu vídeo</h3><p>Ele abre em outra aba, no OneDrive ou no Google Drive. Não precisa ter conta neles.</p></li>
+</ol>
+<div class="pe"><p class="soft">Página temporária, disponível por tempo limitado.</p><button class="txt" id="google" type="button">Sou da comissão</button></div>
 </section>
 
 <section id="t-candidato" hidden>
-<h2 id="ola"></h2>
+<h1 id="ola"></h1>
 <ul id="meus"></ul>
-<p class="soft" id="vazio">Seu vídeo ainda não foi liberado. Volte mais tarde.</p>
+<p class="soft" id="vazio" style="margin-top:20px">Seu vídeo ainda não foi liberado. Volte mais tarde.</p>
 </section>
 
 <section id="t-admin" hidden>
-<div class="box">
-<h2 id="f-titulo">Cadastrar candidato</h2>
+<h1 style="font-size:clamp(32px,5vw,44px)">Painel da comissão</h1>
+<div class="num">
+<div class="vidro"><b id="n-tot">0</b><span>candidatos</span></div>
+<div class="vidro"><b id="n-vid">0</b><span>com vídeo</span></div>
+<div class="vidro"><b id="n-env">0</b><span>acessos enviados</span></div>
+</div>
+<div class="barra">
+<button id="b-novo" type="button">Novo candidato</button>
+<button class="alt" id="b-lista" type="button">Cadastrar por lista</button>
+<button class="alt" id="b-todos" type="button">Enviar acessos pendentes</button>
+<input id="busca" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar por nome ou e-mail">
+</div>
+
+<div class="vidro bloco" id="p-cad" hidden>
+<h2 id="f-titulo">Novo candidato</h2>
 <form id="f-cad">
 <label>Nome<input id="c-nome" required autocomplete="off"></label>
-<label>E-mail<input id="c-email" type="email" required autocomplete="off"></label>
-<label>Links dos vídeos<small>Um link por linha, do OneDrive ou do Google Drive. Pode deixar vazio e completar depois.</small><textarea id="c-links" spellcheck="false"></textarea></label>
-<div class="acts"><button id="c-salvar">Cadastrar e gerar senha</button><button class="alt" id="c-cancelar" type="button" hidden>Cancelar</button></div>
+<label>Links dos vídeos<small>Um por linha, quantos precisar. Pode ser do OneDrive ou do Google Drive.</small><textarea id="c-links" spellcheck="false"></textarea></label>
+<label>E-mail<small>É o login do candidato. Pode completar depois.</small><input id="c-email" type="email" autocomplete="off"></label>
+<div class="acts"><button id="c-salvar">Cadastrar</button><button class="alt" id="c-cancelar" type="button">Cancelar</button></div>
 </form>
 </div>
-<div class="box" id="convite" hidden>
-<h2 id="v-titulo"></h2>
-<p>Copie agora: a senha não fica guardada e não aparece de novo.</p>
-<label>Mensagem para o candidato<textarea id="v-texto" readonly></textarea></label>
-<div class="acts"><button id="v-copiar" type="button">Copiar mensagem</button><a class="btn alt" id="v-gmail" target="_blank" rel="noopener noreferrer">Abrir e-mail no Gmail</a><button class="alt" id="v-fechar" type="button">Já enviei</button></div>
+
+<div class="vidro bloco" id="p-lista" hidden>
+<h2>Cadastrar por lista</h2>
+<form id="f-lista">
+<label>Um candidato por linha<small>Nome; e-mail; link; outro link. Também aceita linhas coladas de uma planilha. Se o candidato já existir, o cadastro é atualizado.</small><textarea id="l-texto" spellcheck="false" required style="min-height:180px"></textarea></label>
+<div class="acts"><button id="l-salvar">Cadastrar todos</button><button class="alt" id="l-cancelar" type="button">Cancelar</button></div>
+</form>
 </div>
-<h2 id="total"></h2>
+
+<div class="vidro bloco" id="p-todos" hidden>
+<h2 id="td-titulo"></h2>
+<p class="soft" id="td-texto" style="margin-bottom:14px"></p>
+<div class="acts"><button id="td-sim" type="button">Enviar agora</button><button class="alt" id="td-nao" type="button">Cancelar</button></div>
+</div>
+
 <ul id="lista"></ul>
+<p class="soft" id="l-vazia">Nenhum candidato cadastrado ainda.</p>
 </section>
-</div></main>
-<script type="module" src="app.js"></script>
+</main>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
