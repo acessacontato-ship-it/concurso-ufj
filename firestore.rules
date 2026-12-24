@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Troque pelos e-mails Google da comissão, em letras minúsculas.
+    function admin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['ADMIN1@EXEMPLO.COM', 'ADMIN2@EXEMPLO.COM'];
+    }
+
+    // Cada candidato lê somente o próprio registro. Só a comissão lista e altera.
+    match /candidatos/{uid} {
+      allow get: if admin() || (request.auth != null && request.auth.uid == uid);
+      allow list, write: if admin();
+    }
+
+    // Liga o e-mail à conta já criada. Só a comissão usa.
+    match /contas/{email} {
+      allow read, write: if admin();
+    }
+  }
+}
