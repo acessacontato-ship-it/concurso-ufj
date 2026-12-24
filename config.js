@@ -5,3 +5,6 @@ export const firebaseConfig = {
   projectId: 'ultra-physics-462320-u1',
   appId: '1:847475165787:web:d3e072871e7bd39faa0d7e'
 };
+
+// Botão "Baixar o vídeo" na página do candidato. Para liberar, troque false por true e publique.
+export const baixarVideo = false;

@@ -6,7 +6,7 @@ import {
 import {
   getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, arrayUnion, arrayRemove, runTransaction, Bytes
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { firebaseConfig } from './config.js';
+import { firebaseConfig, baixarVideo } from './config.js?v=2';
 import { drive } from './drive.js?v=13';
 
 const $ = id => document.getElementById(id);
@@ -80,6 +80,15 @@ function player(u) {
   }
   return null;
 }
+// Endereço que baixa o arquivo em vez de tocar. Pastas ficam de fora: mostrariam mais do que o vídeo.
+function linkBaixar(u) {
+  const x = new URL(u), k = x.searchParams.get('resourcekey');
+  if (ehPasta(u)) return null;
+  if (x.hostname === '1drv.ms') return x.origin + x.pathname + '?download=1';
+  const g = x.hostname === 'drive.google.com' && x.pathname.match(/^\/file\/d\/([\w-]+)/);
+  return g ? 'https://drive.usercontent.google.com/download?' + new URLSearchParams({ id: g[1], export: 'download', confirm: 't', ...(k && { resourcekey: k }) }) : null;
+}
+const tamanho = n => n >= 1e9 ? (n / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
 // Aceita links soltos ou o código <iframe> copiado em "Inserir", no OneDrive.
 const lerLinks = t => [...new Set(t.replace(/<iframe[^>]*?src="([^"]+)"[^>]*>(\s*<\/iframe>)?/gi, ' $1 ').replace(/&amp;/g, '&').split(/\s+/).filter(Boolean))];
 const resumo = links => {
@@ -285,18 +294,26 @@ if (!firebaseConfig.apiKey) {
     if (tocam.length) {
       const caixa = el('div', { className: 'player' });
       const fora = el('a', { target: '_blank', rel: 'noopener noreferrer', textContent: 'Abra em outra aba' });
+      // Desligado em config.js enquanto a comissão não liberar.
+      const baixar = baixarVideo && el('a', { className: 'btn alt', target: '_blank', rel: 'noopener noreferrer' });
+      const linhaBaixar = baixar && el('div', { className: 'baixar' }, baixar, el('p', { className: 'soft', textContent: 'O arquivo é grande. Prefira baixar no computador, com Wi-Fi.' }));
       const abas = tocam.map((u, i) => {
         const x = el('button', { type: 'button', className: 'alt', textContent: 'Vídeo ' + (i + 1) });
         x.onclick = () => {
           abas.forEach(o => o.setAttribute('aria-pressed', o === x));
           fora.href = player(u);
+          if (baixar) {
+            const link = linkBaixar(u), peso = (c.tamanhos || []).find(t => t.link === u);
+            linhaBaixar.hidden = !link; if (link) baixar.href = link;
+            baixar.textContent = 'Baixar ' + (tocam.length > 1 ? 'o vídeo ' + (i + 1) : 'o vídeo') + (peso ? ' (' + tamanho(peso.bytes) + ')' : '');
+          }
           caixa.replaceChildren(...quadro(u, 'Vídeo ' + (i + 1) + ' da prova'));
         };
         return x;
       });
       $('palco').replaceChildren(...[
         tocam.length > 1 && el('div', { className: 'acts abas' }, ...abas),
-        el('p', { className: 'soft', textContent: (tocam.length > 1 ? 'Os vídeos são longos e podem' : 'O vídeo é longo e pode') + ' demorar para carregar. Depois de apertar o play, espere até 2 minutos.' }), caixa,
+        el('p', { className: 'soft', textContent: (tocam.length > 1 ? 'Os vídeos são longos e podem' : 'O vídeo é longo e pode') + ' demorar para carregar. Depois de apertar o play, espere até 2 minutos.' }), caixa, linhaBaixar,
         el('p', { className: 'soft' }, 'O vídeo não apareceu em 2 minutos? ', fora, '.')].filter(Boolean));
       $('palco').hidden = false;
       abas[0].click();
@@ -620,7 +637,6 @@ if (!firebaseConfig.apiKey) {
   /* ---------- envio de vídeo ao Google Drive ---------- */
   let tokenDoDrive = null, pedirDrive = false, trava = null;
   const fila = [], naMao = new Map(); // naMao: arquivos escolhidos nesta visita, para continuar sem escolher de novo
-  const tamanho = n => n >= 1e9 ? (n / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
   const donoDe = envio => candidatos.find(c => c.pasta === envio.pasta);
 
   async function autorizarDrive() {
@@ -689,7 +705,7 @@ if (!firebaseConfig.apiKey) {
         await carregar();
         const c = donoDe(f.envio);
         if (!c) throw erro('O vídeo chegou ao Google Drive, mas o cadastro de ' + f.nome + ' não existe mais.');
-        await updateDoc(noCadastro(c), { videos: arrayUnion(drive.link(f.envio.id)) });
+        await updateDoc(noCadastro(c), { videos: arrayUnion(drive.link(f.envio.id)), tamanhos: arrayUnion({ link: drive.link(f.envio.id), bytes: f.arquivo.size }) });
         drive.esquecer(f.envio.id); naMao.delete(f.envio.id);
         aviso('O vídeo de ' + c.nome + ' foi enviado e já está no cadastro. O Google ainda vai prepará-lo, e ele pode demorar um pouco para tocar.');
       } catch (e) { if (e.parado) aviso('Envio parado. Dá para continuar depois, de onde parou.'); else falha(e); }

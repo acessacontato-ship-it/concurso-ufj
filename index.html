@@ -101,7 +101,7 @@ button:disabled{opacity:.5;cursor:default}
 .player p{position:absolute;inset:0;display:grid;place-items:center;color:#d5deee}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .abas [aria-pressed=true]{background:var(--azul);color:#fff;box-shadow:none}
-#palco a{color:var(--azul);font-weight:600;text-underline-offset:4px}
+#palco a:not(.btn){color:var(--azul);font-weight:600;text-underline-offset:4px}
 #meus{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px;max-width:800px}
 #meus a{display:flex;align-items:center;gap:20px;color:var(--ink);text-decoration:none}
 #meus a:hover h3{text-decoration:underline;text-underline-offset:4px}
@@ -110,6 +110,8 @@ button:disabled{opacity:.5;cursor:default}
 .play svg{width:23px;height:23px;margin-left:3px}
 
 #fichas{margin-top:34px;max-width:800px}
+#palco .baixar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+#palco .baixar[hidden]{display:none}
 #l-fichas{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
 #l-fichas li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;--r:20px}
 #l-fichas h3{overflow-wrap:anywhere}
@@ -732,6 +734,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   new MutationObserver(() => { primeira = !livre; mirar(); abrir(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>
