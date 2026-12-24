@@ -306,12 +306,12 @@ if (!firebaseConfig.apiKey) {
     $('ola').textContent = 'Olá, ' + c.nome;
     if (tocam.length) {
       const caixa = el('div', { className: 'player' });
-      const fora = el('a', { target: '_blank', rel: 'noopener noreferrer', textContent: 'Abra em outra aba' });
+      // Sem link para o vídeo na tela: quem tiver problema recarrega o player aqui mesmo.
+      const deNovo = botao('Carregar de novo', 'txt', () => abas.find(a => a.getAttribute('aria-pressed') === 'true').click());
       const abas = tocam.map((u, i) => {
         const x = el('button', { type: 'button', className: 'alt', textContent: 'Vídeo ' + (i + 1) });
         x.onclick = () => {
           abas.forEach(o => o.setAttribute('aria-pressed', o === x));
-          fora.href = player(u);
           caixa.replaceChildren(...quadro(u, 'Vídeo ' + (i + 1) + ' da prova'));
         };
         return x;
@@ -319,7 +319,7 @@ if (!firebaseConfig.apiKey) {
       $('palco').replaceChildren(...[
         tocam.length > 1 && el('div', { className: 'acts abas' }, ...abas),
         el('p', { className: 'soft', textContent: (tocam.length > 1 ? 'Os vídeos são longos e podem' : 'O vídeo é longo e pode') + ' demorar para carregar. Depois de apertar o play, espere até 2 minutos. Ele começa com som: para tirar, clique no alto-falante do vídeo.' }), caixa,
-        el('p', { className: 'soft' }, 'O vídeo não apareceu em 2 minutos? ', fora, '.')].filter(Boolean));
+        el('p', { className: 'soft' }, 'O vídeo não apareceu em 2 minutos? ', deNovo)].filter(Boolean));
       $('palco').hidden = false;
       abas[0].click();
     }
