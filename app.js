@@ -287,7 +287,9 @@ if (!firebaseConfig.apiKey) {
   }
 
   /* ---------- página do candidato ---------- */
+  let demora = 0;
   function limpar() {
+    clearTimeout(demora);
     $('previa').hidden = true; $('ola').textContent = $('previa-nome').textContent = '';
     $('palco').hidden = true; $('palco').replaceChildren(); $('meus').replaceChildren();
     $('fichas').hidden = true; $('l-fichas').replaceChildren();
@@ -306,20 +308,27 @@ if (!firebaseConfig.apiKey) {
     $('ola').textContent = 'Olá, ' + c.nome;
     if (tocam.length) {
       const caixa = el('div', { className: 'player' });
-      // Sem link para o vídeo na tela: quem tiver problema recarrega o player aqui mesmo.
-      const deNovo = botao('Carregar de novo', 'txt', () => abas.find(a => a.getAttribute('aria-pressed') === 'true').click());
+      // O link do vídeo não fica na tela. O player não avisa se o vídeo começou; por isso, depois de 3 minutos
+      // aparece só uma pergunta discreta, e a saída para fora da página surge se a pessoa clicar nela.
+      let atual = tocam[0], titulo = '';
+      const abrirPlayer = () => caixa.replaceChildren(...quadro(atual, titulo));
+      const saida = el('div', { className: 'saida', hidden: true }, el('p', { className: 'soft', textContent: 'Tente carregar de novo. Se ainda assim não abrir, veja o vídeo fora desta página.' }),
+        el('div', { className: 'acts' }, botao('Carregar de novo', '', abrirPlayer), botao('Abrir fora da página', 'alt', () => window.open(player(atual), '_blank', 'noopener,noreferrer'))));
+      const pergunta = botao('O vídeo não abriu?', 'txt', () => { pergunta.hidden = true; saida.hidden = false; });
       const abas = tocam.map((u, i) => {
         const x = el('button', { type: 'button', className: 'alt', textContent: 'Vídeo ' + (i + 1) });
         x.onclick = () => {
           abas.forEach(o => o.setAttribute('aria-pressed', o === x));
-          caixa.replaceChildren(...quadro(u, 'Vídeo ' + (i + 1) + ' da prova'));
+          atual = u; titulo = 'Vídeo ' + (i + 1) + ' da prova'; abrirPlayer();
+          clearTimeout(demora); pergunta.hidden = saida.hidden = true;
+          demora = setTimeout(() => { pergunta.hidden = false; }, 3 * 60000);
         };
         return x;
       });
       $('palco').replaceChildren(...[
         tocam.length > 1 && el('div', { className: 'acts abas' }, ...abas),
-        el('p', { className: 'soft', textContent: (tocam.length > 1 ? 'Os vídeos são longos e podem' : 'O vídeo é longo e pode') + ' demorar para carregar. Depois de apertar o play, espere até 2 minutos. Ele começa com som: para tirar, clique no alto-falante do vídeo.' }), caixa,
-        el('p', { className: 'soft' }, 'O vídeo não apareceu em 2 minutos? ', deNovo)].filter(Boolean));
+        el('p', { className: 'soft', textContent: (tocam.length > 1 ? 'Os vídeos são longos e podem' : 'O vídeo é longo e pode') + ' demorar para carregar. Depois de apertar o play, espere até 2 minutos. O som vem ligado: para tirar, clique no alto-falante do vídeo.' }), caixa,
+        el('div', {}, pergunta, saida)].filter(Boolean));
       $('palco').hidden = false;
       abas[0].click();
     }
