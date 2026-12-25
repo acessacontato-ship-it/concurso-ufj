@@ -601,24 +601,26 @@ if (!firebaseConfig.apiKey) {
   const pessoa = () => candidatos.find(c => c.uid === aberto);
   const noCadastro = c => doc(db, 'candidatos', c.uid);
 
-  // O endereço guarda onde a pessoa está: o botão Voltar do navegador funciona.
+  // O endereço guarda onde a pessoa está: o botão Voltar do navegador funciona. Sem nada nele, abre a visão geral.
+  let noPainel = false;
   function rota() {
     const uid = (location.hash.match(/^#c=([\w-]+)$/) || [])[1], c = candidatos.find(x => x.uid === uid);
-    const estava = aberto, geral = location.hash === '#geral';
+    const estava = aberto, geral = !/^#(lista|c=)/.test(location.hash);
     limpar(); tela('admin');
     if (!c) {
       fecharPessoa(); $('a-lista').hidden = geral; $('a-geral').hidden = !geral; $('a-pessoa').hidden = true;
       zerarResumo(); acompanhar(geral); if (geral) desenharResumo();
-      $('voltar').href = geral ? '#geral' : '#'; $('voltar-texto').textContent = geral ? 'Visão geral' : 'Todos os candidatos';
+      $('voltar').href = geral ? '#geral' : '#lista'; $('voltar-texto').textContent = geral ? 'Visão geral' : 'Todos os candidatos';
+      $('abas').hidden = false; $('ir-geral').setAttribute('aria-current', geral ? 'page' : 'false'); $('ir-lista').setAttribute('aria-current', geral ? 'false' : 'page');
       if (estava) scrollTo(0, volta);
       return;
     }
     if (!estava) volta = scrollY;
     if (aberto !== c.uid) { fecharPessoa(); aberto = c.uid; preencher(c); }
-    $('a-lista').hidden = $('a-geral').hidden = true; acompanhar(false); $('a-pessoa').hidden = false;
+    $('a-lista').hidden = $('a-geral').hidden = $('abas').hidden = true; acompanhar(false); $('a-pessoa').hidden = false;
     desenharPessoa(); scrollTo(0, 0);
   }
-  addEventListener('hashchange', () => { if (auth.currentUser && candidatos.length) { aviso(''); rota(); } });
+  addEventListener('hashchange', () => { if (noPainel) { aviso(''); rota(); } });
 
   function fecharPessoa() {
     aberto = null; $('f-cad').reset(); $('f-link').reset(); $('f-ficha').reset();
@@ -634,7 +636,7 @@ if (!firebaseConfig.apiKey) {
 
   function desenharPessoa() {
     const c = pessoa();
-    if (!c) { location.hash = ''; return; }
+    if (!c) { location.hash = 'lista'; return; }
     const links = c.videos.filter(linkSeguro);
     $('f-nome').textContent = c.nome;
     $('f-estado').textContent = estado(c); $('f-estado').className = 'etapa ' + etapa(c);
@@ -817,7 +819,7 @@ if (!firebaseConfig.apiKey) {
     await apagarFichas(c.fichas);
     await deleteDoc(doc(db, 'acessos', c.uid)).catch(console.error);
     if (c.conta) await salvarConta({ ...c, enviadoEm: null });
-    location.hash = ''; await carregar(); aviso(c.nome + ' saiu do painel e não vê mais nenhum vídeo nem ficha.');
+    location.hash = 'lista'; await carregar(); aviso(c.nome + ' saiu do painel e não vê mais nenhum vídeo nem ficha.');
   }));
 
   /* ---------- envio de vídeo ao Google Drive ---------- */
@@ -1072,13 +1074,13 @@ if (!firebaseConfig.apiKey) {
   };
 
   onAuthStateChanged(auth, async user => {
-    candidatos = []; gmail = aberto = null; filtro = filtroGeral = 'todos'; contaDrive = {}; outrasDrive = {}; destinoNovo = false; tokens.clear(); contaEnvio = {};
+    noPainel = false; candidatos = []; gmail = aberto = null; filtro = filtroGeral = 'todos'; contaDrive = {}; outrasDrive = {}; destinoNovo = false; tokens.clear(); contaEnvio = {};
     $('lista').replaceChildren(); $('g-linhas').replaceChildren(); zerarResumo(); acompanhar(false); limpar(); fecharPessoa(); $('td-texto').textContent = ''; $('td-nomes').replaceChildren(); marcados.clear(); aEnviar = [];
     $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-novo').reset(); paineis();
     if (!user) { history.replaceState(null, '', location.pathname); return tela('login'); }
     tela('carregando'); aviso('');
     try {
-      try { await carregar(); $('remetente').textContent = 'Os e-mails saem de ' + remetente() + '.'; rota(); return; }
+      try { await carregar(); $('remetente').textContent = 'Os e-mails saem de ' + remetente() + '.'; noPainel = true; rota(); return; }
       catch (e) { if (e.code !== 'permission-denied') throw e; }
       const d = await getDoc(doc(db, 'candidatos', user.uid));
       if (!d.exists()) { await signOut(auth); return aviso('Esta conta (' + user.email + ') não tem acesso a nenhum vídeo.', true); }
