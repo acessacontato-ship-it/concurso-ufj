@@ -337,11 +337,11 @@ if (!firebaseConfig.apiKey) {
       // aparece só uma pergunta discreta, e a saída para fora da página surge se a pessoa clicar nela.
       let atual = tocam[0], titulo = '';
       const abrirPlayer = () => caixa.replaceChildren(...quadro(atual, titulo));
-      // Vídeos em "sofaqui" estão em uma conta que não deve aparecer: fora desta página o Google mostra o nome do dono.
+      // Fora desta página o Google Drive mostra o nome do dono do vídeo, que não deve aparecer: ali só dá para carregar de novo.
       const texto = el('p', { className: 'soft' }), fora = botao('Abrir fora da página', 'alt', () => window.open(player(atual), '_blank', 'noopener,noreferrer'));
       const saida = el('div', { className: 'saida', hidden: true }, texto, el('div', { className: 'acts' }, botao('Carregar de novo', '', abrirPlayer), fora));
       const pergunta = botao('O vídeo não abriu?', 'txt', () => {
-        fora.hidden = (c.sofaqui || []).includes(atual);
+        fora.hidden = origem(atual) === 'Google Drive';
         texto.textContent = 'Tente carregar de novo. Se ainda assim não abrir, ' + (fora.hidden ? 'espere alguns minutos e atualize a página.' : 'veja o vídeo fora desta página.');
         pergunta.hidden = true; saida.hidden = false;
       });
@@ -958,8 +958,7 @@ if (!firebaseConfig.apiKey) {
         await carregar();
         const c = donoDe(f.envio);
         if (!c) throw erro('O vídeo chegou ao Google Drive, mas o cadastro de ' + f.nome + ' não existe mais.');
-        const link = drive.link(f.envio.id);
-        await updateDoc(noCadastro(c), { videos: arrayUnion(link), ...(f.envio.conta && { sofaqui: arrayUnion(link) }) });
+        await updateDoc(noCadastro(c), { videos: arrayUnion(drive.link(f.envio.id)) });
         drive.esquecer(f.envio.id); naMao.delete(f.envio.id);
         aviso('O vídeo de ' + c.nome + ' foi enviado e já está no cadastro. O Google ainda vai prepará-lo, e ele pode demorar um pouco para tocar.');
       } catch (e) { if (e.parado) aviso('Envio parado. Dá para continuar depois, de onde parou.'); else falha(e); }
