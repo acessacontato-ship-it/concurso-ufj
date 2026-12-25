@@ -4,7 +4,7 @@ import {
   reauthenticateWithPopup, GoogleAuthProvider, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, writeBatch, arrayUnion, arrayRemove, runTransaction, Bytes, serverTimestamp
+  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, writeBatch, arrayUnion, arrayRemove, runTransaction, Bytes, serverTimestamp, onSnapshot
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
 import { drive } from './drive.js?v=13';
@@ -504,7 +504,94 @@ if (!firebaseConfig.apiKey) {
   const SITUACOES = { fazer: 'Falta enviar', espera: 'Enviado, ainda não entrou', entrou: 'Já entrou' };
   const situacao = c => c.entrou ? 'entrou' : c.enviadoEm ? 'espera' : 'fazer';
   const hora = t => data(t.toDate());
+  const calmo = matchMedia('(prefers-reduced-motion:reduce)');
+
+  // Resumo: cada ponto é um candidato e para na etapa em que está; a faixa tem a largura de quantos já passaram por ela.
+  const CAMINHO = [['Cadastro', () => true], ['Vídeo', c => c.videos.some(linkSeguro)], ['E-mail', c => c.email], ['Enviado', c => c.enviadoEm], ['Entrou', c => c.entrou]];
+  const parada = c => c.entrou ? 4 : c.enviadoEm ? 3 : !c.videos.some(linkSeguro) ? 0 : c.email ? 2 : 1;
+  const ONDAS = [[0, 5, -5, 4, -2], [-8, 3, 7, -5, 2], [6, -7, 3, 5, -2]]; // cada camada ondula de um jeito
+  function faixa(partes, onda) { // cinco etapas num quadro de 1000 x 180
+    const x = i => 100 + 200 * i, lado = (s, ida) => {
+      const l = partes.map((p, i) => [x(i), 90 + onda[i] + s * Math.max(2, p * 74)]), q = [[0, l[0][1]], ...l, [1000, l[4][1]]];
+      return (ida ? q : q.reverse()).map(([a, b], i, t) => i ? `C${(t[i - 1][0] + a) / 2} ${t[i - 1][1]} ${(t[i - 1][0] + a) / 2} ${b} ${a} ${b}` : `${ida ? 'M' : 'L'}${a} ${b}`).join('');
+    };
+    return lado(-1, true) + lado(1, false) + 'Z';
+  }
+  function contar(n, alvo) {
+    const de = +n.textContent || 0, t0 = performance.now();
+    cancelAnimationFrame(n.quadro);
+    if (calmo.matches || de === alvo) { n.textContent = alvo; return; }
+    const passo = t => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 1100));
+      n.textContent = Math.round(de + (alvo - de) * (1 - (1 - k) ** 3));
+      if (k < 1) n.quadro = requestAnimationFrame(passo);
+    };
+    n.quadro = requestAnimationFrame(passo);
+  }
+  const pontos = new Map(); // uid: ponto na tela, para andar de uma etapa à outra em vez de sumir e voltar
+  function zerarResumo() {
+    for (const x of pontos.values()) x.remove();
+    pontos.clear(); $('r-etapas').replaceChildren(); $('r-ultimas').replaceChildren(); $('r-envios').replaceChildren(); $('r-titulo').textContent = '';
+  }
+  function desenharResumo() {
+    if ($('a-geral').hidden) return;
+    const total = candidatos.length, soma = CAMINHO.map(([, tem]) => candidatos.filter(tem).length);
+    if (!$('r-etapas').childElementCount) {
+      $('r-etapas').replaceChildren(...CAMINHO.map(([t]) => el('li', {}, el('b', { textContent: 0 }), el('span', { textContent: t }))));
+      [...$('r-faixas').children].forEach((f, i) => forma(f, faixa([0, 0, 0, 0, 0], ONDAS[i])));
+      $('r-faixas').getBoundingClientRect(); // parte do fio fino, para a faixa se abrir
+    }
+    [...$('r-etapas').children].forEach((li, i) => contar(li.firstChild, soma[i]));
+    [...$('r-faixas').children].forEach((f, i) => forma(f, faixa(soma.map(n => total ? n / total : 0), ONDAS[i])));
+
+    const grupos = CAMINHO.map((_, i) => candidatos.filter(c => parada(c) === i)), novos = [];
+    grupos.forEach((g, i) => {
+      const larg = g.length > 24 ? 5 : g.length > 15 ? 4 : 3, linhas = Math.ceil(g.length / larg), alt = Math.min(15, 140 / linhas);
+      g.forEach((c, n) => {
+        let x = pontos.get(c.uid);
+        if (!x) { x = el('i', { className: 'novo' }); pontos.set(c.uid, x); $('r-pontos').append(x); novos.push(x); }
+        const l = Math.floor(n / larg), nesta = Math.min(larg, g.length - l * larg);
+        x.lugar = { c: i, x: (n % larg - (nesta - 1) / 2) * 15 + 'px', y: (l - (linhas - 1) / 2) * alt + 'px' };
+        x.dataset.s = situacao(c); x.title = c.nome;
+      });
+    });
+    for (const [uid, x] of pontos) if (!candidatos.some(c => c.uid === uid)) { x.remove(); pontos.delete(uid); }
+    $('r-pontos').getBoundingClientRect();
+    [...pontos.values()].forEach((x, n) => {
+      x.style.setProperty('--n', novos.includes(x) ? n : 0); x.classList.remove('novo');
+      for (const k in x.lugar) x.style.setProperty('--' + k, x.lugar[k]);
+    });
+
+    const entraram = soma[4], receberam = candidatos.filter(c => c.enviadoEm || c.entrou).length;
+    $('r-titulo').textContent = !entradas ? 'Não consegui ler as entradas' : entraram ? entraram + ' de ' + receberam + (entraram > 1 ? ' já entraram' : ' já entrou') : receberam ? 'Ninguém entrou ainda' : 'Nenhum acesso enviado ainda';
+    $('r-texto').textContent = entraram && entraram === receberam ? 'Todos os que receberam o acesso já entraram na página.'
+      : receberam ? (receberam - entraram) + (receberam - entraram > 1 ? ' candidatos receberam o acesso e ainda não entraram.' : ' candidato recebeu o acesso e ainda não entrou.') : 'Quando o primeiro acesso sair, ele aparece aqui.';
+    const ultimos = (id, quando, vazio) => {
+      const l = candidatos.filter(quando).sort((a, b) => quando(b) - quando(a)).slice(0, 4);
+      $(id).replaceChildren(...l.length ? l.map(c => el('li', {}, el('a', { href: '#c=' + c.uid, textContent: c.nome }), el('span', { className: 'soft', textContent: data(quando(c)) }))) : [el('li', { className: 'soft', textContent: vazio })]);
+    };
+    ultimos('r-ultimas', c => c.entrou && c.entrou.ultima.toDate(), 'Quando alguém entrar, o nome aparece aqui na hora.');
+    ultimos('r-envios', c => c.enviadoEm && new Date(c.enviadoEm), 'Nenhum acesso enviado ainda.');
+  }
+  function forma(f, d) { f.setAttribute('d', d); f.style.d = 'path("' + d + '")'; } // o estilo anima; o atributo serve a quem não anima
+
+  // Com a visão geral aberta, uma entrada nova aparece sozinha.
+  let parar = null;
+  function acompanhar(sim) {
+    if (!sim) { if (parar) parar(); parar = null; return; }
+    if (!parar) parar = onSnapshot(collection(db, 'acessos'), r => {
+      entradas = Object.fromEntries(r.docs.map(d => [d.id, d.data()]));
+      let mudou = false;
+      for (const c of candidatos) {
+        const e = entradas[c.uid] || null;
+        if ((c.entrou && c.entrou.ultima.toMillis()) !== (e && e.ultima.toMillis())) { c.entrou = e; mudou = true; }
+      }
+      if (mudou) desenharGeral();
+    }, e => { console.error(e); parar = null; });
+  }
+
   function desenharGeral() {
+    desenharResumo();
     const conta = k => candidatos.filter(c => situacao(c) === k).length, total = candidatos.length;
     $('g-barra').replaceChildren(...Object.keys(SITUACOES).filter(conta).map(k => { const i = el('i', { className: k }); i.style.flexGrow = conta(k); return i; }));
     $('g-filtros').replaceChildren(...[['todos', 'Todos', total], ...Object.entries(SITUACOES).map(([k, t]) => [k, t, conta(k)])].map(([k, t, n]) => {
@@ -545,13 +632,14 @@ if (!firebaseConfig.apiKey) {
     limpar(); tela('admin');
     if (!c) {
       fecharPessoa(); $('a-lista').hidden = geral; $('a-geral').hidden = !geral; $('a-pessoa').hidden = true;
+      zerarResumo(); acompanhar(geral); if (geral) desenharResumo();
       $('voltar').href = geral ? '#geral' : '#'; $('voltar-texto').textContent = geral ? 'Visão geral' : 'Todos os candidatos';
       if (estava) scrollTo(0, volta);
       return;
     }
     if (!estava) volta = scrollY;
     if (aberto !== c.uid) { fecharPessoa(); aberto = c.uid; preencher(c); }
-    $('a-lista').hidden = $('a-geral').hidden = true; $('a-pessoa').hidden = false;
+    $('a-lista').hidden = $('a-geral').hidden = true; acompanhar(false); $('a-pessoa').hidden = false;
     desenharPessoa(); scrollTo(0, 0);
   }
   addEventListener('hashchange', () => { if (auth.currentUser && candidatos.length) { aviso(''); rota(); } });
@@ -973,7 +1061,7 @@ if (!firebaseConfig.apiKey) {
 
   onAuthStateChanged(auth, async user => {
     candidatos = []; gmail = aberto = tokenDoDrive = null; filtro = filtroGeral = 'todos'; contaDrive = {}; contaEnvio = {};
-    $('lista').replaceChildren(); $('g-linhas').replaceChildren(); limpar(); fecharPessoa(); $('td-texto').textContent = ''; $('td-nomes').replaceChildren(); marcados.clear(); aEnviar = [];
+    $('lista').replaceChildren(); $('g-linhas').replaceChildren(); zerarResumo(); acompanhar(false); limpar(); fecharPessoa(); $('td-texto').textContent = ''; $('td-nomes').replaceChildren(); marcados.clear(); aEnviar = [];
     $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-novo').reset(); paineis();
     if (!user) { history.replaceState(null, '', location.pathname); return tela('login'); }
     tela('carregando'); aviso('');
