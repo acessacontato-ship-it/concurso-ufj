@@ -22,6 +22,19 @@ service cloud.firestore {
       allow list, write: if admin();
     }
 
+    // Quando cada candidato entrou na página. Ele só anota a própria entrada, com a hora do servidor, e não lê nada.
+    match /acessos/{uid} {
+      allow read, delete: if admin();
+      allow create: if minhaEntrada(uid) && request.resource.data.primeira == request.time;
+      allow update: if minhaEntrada(uid) && request.resource.data.primeira == resource.data.primeira;
+    }
+    function minhaEntrada(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/candidatos/$(uid))
+        && request.resource.data.keys().hasOnly(['primeira', 'ultima'])
+        && request.resource.data.ultima == request.time;
+    }
+
     // Liga o e-mail à conta já criada. Só a comissão usa.
     match /contas/{email} {
       allow read, write: if admin();

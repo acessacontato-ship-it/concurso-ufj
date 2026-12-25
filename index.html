@@ -129,7 +129,7 @@ body:has(#t-candidato:not([hidden])) .fundo svg{opacity:.4}
 .bloco{margin-bottom:18px}
 .ico svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* etapas nas cores da UFJ: a barra, os filtros e a lista usam a mesma cor para a mesma coisa */
-.semvideo{--cor:#8b9ab3}.sememail{--cor:#f0a30a}.pronto{--cor:#1f78c1}.enviado{--cor:#2f8a4c}
+.semvideo{--cor:#8b9ab3}.sememail{--cor:#f0a30a}.pronto{--cor:#1f78c1}.enviado,.entrou{--cor:#2f8a4c}.fazer{--cor:#8b9ab3}.espera{--cor:#f0a30a}
 #t-admin .quadro{padding:0;overflow:clip}
 .etapas{display:flex;gap:3px;height:7px}
 .etapas i{flex:1 1 0;min-width:10px;background:var(--cor);transition:flex-grow .6s var(--calma)}
@@ -170,6 +170,17 @@ input[type=checkbox]:disabled{opacity:.35;cursor:default}
 body:has(#aviso:not([hidden])) #t-admin #marcar{top:76px}
 #marcar label{display:flex;align-items:center;gap:20px;flex:1 1 auto;min-height:44px;font-weight:500;font-size:16px;cursor:pointer}
 #td-nomes{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:6px;max-height:280px;overflow:auto}#td-nomes b{font-weight:600}
+
+/* visão geral: uma linha por candidato; no celular, cada linha vira um bloco */
+#geral{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.4}
+#geral th,#geral td{padding:13px 12px;text-align:left;vertical-align:top;font-weight:400;border-top:1px solid var(--linha);overflow-wrap:anywhere}
+#geral tr>:first-child{padding-left:24px}#geral tr>:last-child{padding-right:24px}
+#geral thead th{font-weight:600;font-size:15px}
+#geral th .soft,#geral td .soft{display:block;font-weight:400;font-size:14.5px}
+#geral th a{color:var(--ink);font-weight:600;text-decoration:none}#geral th a:hover{color:var(--azul);text-decoration:underline;text-underline-offset:4px}
+#geral td>div{display:flex;gap:7px}#geral td .ico{flex:none;margin-top:1px;color:#2f8a4c}
+#geral .falta{color:var(--soft)}#geral td:not(:nth-child(3)){font-variant-numeric:tabular-nums}
+#g-vazia{padding:4px 24px 24px}
 
 /* página de um candidato */
 .voltar{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--azul);font-weight:600;text-decoration:none}
@@ -213,6 +224,11 @@ body:has(#aviso:not([hidden])) #t-admin #marcar{top:76px}
 .v-linha{grid-template-columns:34px minmax(0,1fr)}.v-linha .acts{grid-column:1/-1}.v-linha .acts>*{padding:0 12px}
 .filtros{gap:4px 2px}.filtro{padding:0 11px}
 #t-admin .colunas .vidro{padding:20px}
+#geral thead{display:none}#geral,#geral tbody{display:block}
+#geral tr{display:grid;gap:6px;padding:16px 18px;border-top:1px solid var(--linha)}
+#geral tbody th,#geral td{padding:0!important;border:0}
+#geral td{display:grid;grid-template-columns:132px minmax(0,1fr);gap:10px}#geral td::before{content:attr(data-nome);color:var(--soft)}
+#geral th a{display:block;padding:6px 0;font-size:17px}
 }
 #conta-drive,#espera{position:fixed;z-index:20;left:50%;bottom:22px;transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:24px 26px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px var(--linha),0 34px 70px -30px rgba(15,35,71,.55)}
 #conta-drive h2,#espera h2{margin-bottom:10px}
@@ -522,7 +538,7 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <div id="a-lista">
 <div class="cabeca">
 <div><h1>Painel da comissão</h1><p class="soft" id="remetente"></p></div>
-<div class="acts"><button class="alt" id="b-lista" type="button">Cadastrar por lista</button><button id="b-novo" type="button">Novo candidato</button></div>
+<div class="acts"><a class="btn alt" href="#geral">Visão geral</a><button class="alt" id="b-lista" type="button">Cadastrar por lista</button><button id="b-novo" type="button">Novo candidato</button></div>
 </div>
 
 <div class="vidro bloco" id="p-novo" hidden>
@@ -565,8 +581,23 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <p class="soft" id="l-vazia">Nenhum candidato cadastrado ainda.</p>
 </div>
 
-<div id="a-pessoa" hidden>
+<div id="a-geral" hidden>
 <a class="voltar" href="#"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>Todos os candidatos</a>
+<div class="cabeca">
+<div><h1>Visão geral</h1><p class="soft">O que já foi feito para cada candidato e quem já entrou na página.</p></div>
+<div class="acts"><button class="alt" id="g-atualizar" type="button">Atualizar</button></div>
+</div>
+<div class="vidro quadro">
+<div class="etapas" id="g-barra" aria-hidden="true"></div>
+<div class="barra"><div class="filtros" id="g-filtros" role="group" aria-label="Filtrar por situação"></div></div>
+<table id="geral"><thead><tr id="g-topo"></tr></thead><tbody id="g-linhas"></tbody></table>
+<p class="soft" id="g-vazia">Ninguém nesta situação.</p>
+</div>
+<p class="soft">“Entrou na página” é quando o candidato entra com o login dele. Conta a partir de 24/12, às 21:30; entradas de antes não aparecem. “Ver como o candidato” não conta.</p>
+</div>
+
+<div id="a-pessoa" hidden>
+<a class="voltar" id="voltar" href="#"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span><span id="voltar-texto">Todos os candidatos</span></a>
 <div class="cabeca">
 <div><h1 id="f-nome"></h1><p id="f-estado"></p></div>
 <div class="acts"><button class="alt" id="b-ver" type="button">Ver como o candidato</button></div>
@@ -753,6 +784,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   new MutationObserver(() => { primeira = !livre; mirar(); abrir(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>

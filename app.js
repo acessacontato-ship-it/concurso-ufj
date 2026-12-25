@@ -4,7 +4,7 @@ import {
   reauthenticateWithPopup, GoogleAuthProvider, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, writeBatch, arrayUnion, arrayRemove, runTransaction, Bytes
+  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, writeBatch, arrayUnion, arrayRemove, runTransaction, Bytes, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
 import { drive } from './drive.js?v=13';
@@ -12,7 +12,7 @@ import { drive } from './drive.js?v=13';
 const $ = id => document.getElementById(id);
 const SITE = 'https://concurso-ufj.web.app/'; // endereço que vai nos e-mails
 const EMAIL = /^[^\s@;,<>"]+@[^\s@;,<>"]+\.[^\s@;,<>"]+$/;
-let candidatos = [], gmail = null, aberto = null, filtro = 'todos', volta = 0, pedirDeNovo = false;
+let candidatos = [], gmail = null, aberto = null, filtro = 'todos', filtroGeral = 'todos', volta = 0, pedirDeNovo = false;
 
 /* ---------- tela ---------- */
 function tela(nome) {
@@ -154,14 +154,17 @@ if (!firebaseConfig.apiKey) {
   let contaDrive = {}; // contas/_drive: de quem é o Drive dos vídeos e qual é a pasta principal
   let contaEnvio = {}; // contas/_envio: conta que envia todos os e-mails e o endereço do script dela (envio-ufj.gs)
   const remetente = () => contaEnvio.url ? contaEnvio.email : auth.currentUser.email;
+  let entradas = {}; // acessos/{uid}: quando o candidato entrou na página; null se não deu para ler
   async function carregar() {
-    const [r, k] = await Promise.all([getDocs(collection(db, 'candidatos')), getDocs(collection(db, 'contas'))]);
+    const [r, k, e] = await Promise.all([getDocs(collection(db, 'candidatos')), getDocs(collection(db, 'contas')),
+      getDocs(collection(db, 'acessos')).catch(x => { console.error(x); return null; })]);
+    entradas = e && Object.fromEntries(e.docs.map(d => [d.id, d.data()]));
     const contas = Object.fromEntries(k.docs.map(d => [d.id, d.data()]));
     contaDrive = contas._drive || {}; contaEnvio = contas._envio || {};
     candidatos = r.docs.map(d => {
       const c = d.data(), a = contas[c.email] || {};
       const conta = a.uid === d.id;
-      return { uid: d.id, ...c, fichas: c.fichas || [], conta, senha: conta && a.senha || null, enviadoEm: conta && a.enviadoEm || null };
+      return { uid: d.id, ...c, fichas: c.fichas || [], conta, senha: conta && a.senha || null, enviadoEm: conta && a.enviadoEm || null, entrou: entradas && entradas[d.id] || null };
     }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     desenhar();
   }
@@ -215,6 +218,7 @@ if (!firebaseConfig.apiKey) {
     const uid = crypto.randomUUID(), lote = writeBatch(db);
     lote.set(doc(db, 'candidatos', uid), { ...atual.data(), ...novo });
     lote.delete(doc(db, 'candidatos', c.uid));
+    lote.delete(doc(db, 'acessos', c.uid)); // foi outra pessoa que entrou, não este candidato
     lote.set(doc(db, 'contas', c.email), { uid: c.uid, senha: c.senha, enviadoEm: null });
     await lote.commit();
     if (aberto === c.uid) { aberto = uid; history.replaceState(null, '', '#c=' + uid); }
@@ -301,6 +305,12 @@ if (!firebaseConfig.apiKey) {
   }
 
   /* ---------- página do candidato ---------- */
+  // Anota que o candidato entrou, para a visão geral da comissão. As regras só aceitam a hora do servidor e o
+  // registro da própria pessoa. Se falhar, a página dela continua normal.
+  async function anotarEntrada(uid) {
+    const d = doc(db, 'acessos', uid), agora = serverTimestamp();
+    try { await updateDoc(d, { ultima: agora }); } catch { await setDoc(d, { primeira: agora, ultima: agora }); }
+  }
   let demora = 0;
   function limpar() {
     clearTimeout(demora);
@@ -486,8 +496,43 @@ if (!firebaseConfig.apiKey) {
     $('l-vazia').hidden = vis.length > 0; $('marcar').hidden = !vis.length && !marcados.size;
     $('l-vazia').textContent = !candidatos.length ? 'Nenhum candidato cadastrado ainda.' : q ? 'Ninguém encontrado nesta busca.' : 'Ninguém nesta etapa.';
     $('lista').replaceChildren(...vis.map(cartao)); desenharMarcados();
+    desenharGeral();
     if (aberto) desenharPessoa();
   }
+
+  /* ---------- painel: visão geral ---------- */
+  const SITUACOES = { fazer: 'Falta enviar', espera: 'Enviado, ainda não entrou', entrou: 'Já entrou' };
+  const situacao = c => c.entrou ? 'entrou' : c.enviadoEm ? 'espera' : 'fazer';
+  const hora = t => data(t.toDate());
+  function desenharGeral() {
+    const conta = k => candidatos.filter(c => situacao(c) === k).length, total = candidatos.length;
+    $('g-barra').replaceChildren(...Object.keys(SITUACOES).filter(conta).map(k => { const i = el('i', { className: k }); i.style.flexGrow = conta(k); return i; }));
+    $('g-filtros').replaceChildren(...[['todos', 'Todos', total], ...Object.entries(SITUACOES).map(([k, t]) => [k, t, conta(k)])].map(([k, t, n]) => {
+      const x = el('button', { type: 'button', className: 'filtro ' + k }, t + ' ', el('b', { textContent: n }));
+      x.setAttribute('aria-pressed', filtroGeral === k);
+      x.onclick = () => { filtroGeral = k; desenharGeral(); $('g-filtros').querySelector('[aria-pressed=true]').focus(); };
+      return x;
+    }));
+    const COLUNAS = [['Vídeo', c => c.videos.some(linkSeguro)], ['E-mail', c => c.email], ['Acesso enviado', c => c.enviadoEm], ['Entrou na página', c => c.entrou]];
+    $('g-topo').replaceChildren(el('th', { scope: 'col', textContent: 'Candidato' }), ...COLUNAS.map(([t, tem]) =>
+      el('th', { scope: 'col' }, t, el('span', { className: 'soft', textContent: candidatos.filter(tem).length + ' de ' + total }))));
+    const celula = (i, feito, texto, extra) => {
+      const x = el('td', { className: feito ? 'feito' : 'falta' }, el('div', {}, feito && icone(FEITO), el('span', {}, texto, extra && el('span', { className: 'soft', textContent: extra }))));
+      x.dataset.nome = COLUNAS[i][0];
+      return x;
+    };
+    const vis = candidatos.filter(c => filtroGeral === 'todos' || situacao(c) === filtroGeral);
+    $('g-linhas').replaceChildren(...vis.map(c => {
+      const n = c.videos.filter(linkSeguro).length, e = c.entrou, uma = e && hora(e.primeira) === hora(e.ultima);
+      return el('tr', {}, el('th', { scope: 'row' }, el('a', { href: '#c=' + c.uid, textContent: c.nome })),
+        celula(0, n, n ? n + (n > 1 ? ' vídeos' : ' vídeo') : 'Falta o vídeo'),
+        celula(1, c.email, c.email || 'Falta o e-mail'),
+        celula(2, c.enviadoEm, c.enviadoEm ? data(c.enviadoEm) : 'Não enviado'),
+        celula(3, e, e ? hora(e.primeira) : entradas ? 'Ainda não' : 'Não consegui ler', e && !uma && 'Última vez: ' + hora(e.ultima)));
+    }));
+    $('g-vazia').hidden = vis.length > 0;
+  }
+  $('g-atualizar').onclick = () => ocupado($('g-atualizar'), async () => { await carregar(); aviso('Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.'); });
 
   /* ---------- painel: página de um candidato ---------- */
   const pessoa = () => candidatos.find(c => c.uid === aberto);
@@ -496,16 +541,17 @@ if (!firebaseConfig.apiKey) {
   // O endereço guarda onde a pessoa está: o botão Voltar do navegador funciona.
   function rota() {
     const uid = (location.hash.match(/^#c=([\w-]+)$/) || [])[1], c = candidatos.find(x => x.uid === uid);
-    const estava = aberto;
+    const estava = aberto, geral = location.hash === '#geral';
     limpar(); tela('admin');
     if (!c) {
-      fecharPessoa(); $('a-lista').hidden = false; $('a-pessoa').hidden = true;
+      fecharPessoa(); $('a-lista').hidden = geral; $('a-geral').hidden = !geral; $('a-pessoa').hidden = true;
+      $('voltar').href = geral ? '#geral' : '#'; $('voltar-texto').textContent = geral ? 'Visão geral' : 'Todos os candidatos';
       if (estava) scrollTo(0, volta);
       return;
     }
     if (!estava) volta = scrollY;
     if (aberto !== c.uid) { fecharPessoa(); aberto = c.uid; preencher(c); }
-    $('a-lista').hidden = true; $('a-pessoa').hidden = false;
+    $('a-lista').hidden = $('a-geral').hidden = true; $('a-pessoa').hidden = false;
     desenharPessoa(); scrollTo(0, 0);
   }
   addEventListener('hashchange', () => { if (auth.currentUser && candidatos.length) { aviso(''); rota(); } });
@@ -705,6 +751,7 @@ if (!firebaseConfig.apiKey) {
     if (fila.some(f => f.envio.pasta === c.pasta)) throw erro('Há vídeo sendo enviado para este candidato. Pare o envio antes de remover.');
     await deleteDoc(noCadastro(c));
     await apagarFichas(c.fichas);
+    await deleteDoc(doc(db, 'acessos', c.uid)).catch(console.error);
     if (c.conta) await salvarConta({ ...c, enviadoEm: null });
     location.hash = ''; await carregar(); aviso(c.nome + ' saiu do painel e não vê mais nenhum vídeo nem ficha.');
   }));
@@ -925,8 +972,8 @@ if (!firebaseConfig.apiKey) {
   };
 
   onAuthStateChanged(auth, async user => {
-    candidatos = []; gmail = aberto = tokenDoDrive = null; filtro = 'todos'; contaDrive = {}; contaEnvio = {};
-    $('lista').replaceChildren(); limpar(); fecharPessoa(); $('td-texto').textContent = ''; $('td-nomes').replaceChildren(); marcados.clear(); aEnviar = [];
+    candidatos = []; gmail = aberto = tokenDoDrive = null; filtro = filtroGeral = 'todos'; contaDrive = {}; contaEnvio = {};
+    $('lista').replaceChildren(); $('g-linhas').replaceChildren(); limpar(); fecharPessoa(); $('td-texto').textContent = ''; $('td-nomes').replaceChildren(); marcados.clear(); aEnviar = [];
     $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-novo').reset(); paineis();
     if (!user) { history.replaceState(null, '', location.pathname); return tela('login'); }
     tela('carregando'); aviso('');
@@ -937,6 +984,7 @@ if (!firebaseConfig.apiKey) {
       if (!d.exists()) { await signOut(auth); return aviso('Esta conta (' + user.email + ') não tem acesso a nenhum vídeo.', true); }
       mostrar(d.data());
       tela('candidato');
+      anotarEntrada(user.uid).catch(console.error);
     } catch (e) { tela('login'); falha(e); }
   });
 }
