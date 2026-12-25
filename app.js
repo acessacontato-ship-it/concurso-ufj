@@ -4,7 +4,7 @@ import {
   reauthenticateWithPopup, GoogleAuthProvider, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, arrayUnion, arrayRemove, runTransaction, Bytes
+  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, writeBatch, arrayUnion, arrayRemove, runTransaction, Bytes
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
 import { drive } from './drive.js?v=13';
@@ -204,6 +204,20 @@ if (!firebaseConfig.apiKey) {
       await deleteDoc(doc(db, 'candidatos', provisorio));
     }
     Object.assign(c, { uid: a.uid, conta: true, senha: a.senha || null, enviadoEm: a.enviadoEm || null });
+  }
+
+  // Corrige o e-mail de quem já tem senha: o cadastro sai inteiro da conta antiga, tudo de uma vez.
+  // A conta antiga não abre mais nada e o e-mail dela fica livre; a senha nova nasce no próximo envio.
+  async function trocarLogin(c, novo) {
+    if (enviandoAcessos) throw erro('Há um envio de acesso em andamento. Espere terminar.');
+    const atual = await getDoc(doc(db, 'candidatos', c.uid));
+    if (!atual.exists()) throw erro('Este cadastro mudou em outro computador. Recarregue a página.');
+    const uid = crypto.randomUUID(), lote = writeBatch(db);
+    lote.set(doc(db, 'candidatos', uid), { ...atual.data(), ...novo });
+    lote.delete(doc(db, 'candidatos', c.uid));
+    lote.set(doc(db, 'contas', c.email), { uid: c.uid, senha: c.senha, enviadoEm: null });
+    await lote.commit();
+    if (aberto === c.uid) { aberto = uid; history.replaceState(null, '', '#c=' + uid); }
   }
 
   /* ---------- envio pela conta fixa ou, sem ela, pelo Gmail de quem está logado ---------- */
@@ -515,7 +529,7 @@ if (!firebaseConfig.apiKey) {
     $('f-nome').textContent = c.nome;
     $('f-estado').textContent = estado(c); $('f-estado').className = 'etapa ' + etapa(c);
     $('b-ver').hidden = !links.length && !c.fichas.length;
-    $('c-email').readOnly = c.conta; $('c-fixo').hidden = !c.conta;
+    $('c-fixo').hidden = !c.conta;
     mudou(); desenharVideos(c); desenharFichas(c); desenharAcesso(c); desenharEnvio();
   }
 
@@ -664,11 +678,15 @@ if (!firebaseConfig.apiKey) {
   $('f-cad').onsubmit = ev => {
     ev.preventDefault();
     const c = pessoa();
-    ocupado($('c-salvar'), async () => {
-      const novo = { nome: $('c-nome').value.trim(), email: $('c-email').value.trim().toLowerCase() };
+    const novo = { nome: $('c-nome').value.trim(), email: $('c-email').value.trim().toLowerCase() };
+    const troca = c.conta && novo.email !== c.email;
+    const salvar = () => ocupado($('c-salvar'), async () => {
       conferir({ ...novo, videos: [] }, c.uid);
-      await updateDoc(noCadastro(c), novo); await carregar(); aviso('Cadastro de ' + novo.nome + ' salvo.');
+      if (troca) await trocarLogin(c, novo); else await updateDoc(noCadastro(c), novo);
+      await carregar();
+      aviso(!troca ? 'Cadastro de ' + novo.nome + ' salvo.' : 'Login de ' + novo.nome + ' trocado. ' + c.email + ' não abre mais este cadastro. ' + (novo.email ? 'Envie o acesso para criar a senha nova.' : 'Falta pôr o e-mail certo.'));
     }).then(mudou);
+    if (troca) confirmar($('c-salvar'), 'Confirmar troca do login', salvar); else salvar();
   };
   $('f-link').onsubmit = ev => {
     ev.preventDefault();

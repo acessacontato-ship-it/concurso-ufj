@@ -608,7 +608,7 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <h2>Cadastro</h2>
 <form id="f-cad">
 <label>Nome<input id="c-nome" required autocomplete="off"></label>
-<label>E-mail<input id="c-email" type="email" autocomplete="off"><small id="c-fixo" hidden>É o login do candidato e não muda depois que a senha é criada.</small></label>
+<label>E-mail<input id="c-email" type="email" autocomplete="off"><small id="c-fixo" hidden>É o login do candidato. Se você trocar, o login antigo para de funcionar e uma senha nova é criada no próximo envio.</small></label>
 <div class="acts"><button id="c-salvar" disabled>Salvar</button></div>
 </form>
 </div>
@@ -753,6 +753,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   new MutationObserver(() => { primeira = !livre; mirar(); abrir(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=20"></script>
 </body>
 </html>
