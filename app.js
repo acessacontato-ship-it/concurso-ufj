@@ -7,7 +7,7 @@ import {
   getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, writeBatch, arrayUnion, arrayRemove, runTransaction, Bytes, serverTimestamp, onSnapshot
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
-import { drive } from './drive.js?v=13';
+import { drive } from './drive.js?v=14';
 
 const $ = id => document.getElementById(id);
 const SITE = 'https://concurso-ufj.web.app/'; // endereço que vai nos e-mails
@@ -152,6 +152,7 @@ if (!firebaseConfig.apiKey) {
 
   /* ---------- dados (candidatos: lido pelo próprio candidato; contas: só a comissão) ---------- */
   let contaDrive = {}; // contas/_drive: de quem é o Drive dos vídeos e qual é a pasta principal
+  let outrasDrive = {}; // contas/_drives: as outras contas ({ chave: { email, raiz } }) e, em "padrao", a chave da escolhida ('' é a de contas/_drive)
   let contaEnvio = {}; // contas/_envio: conta que envia todos os e-mails e o endereço do script dela (envio-ufj.gs)
   const remetente = () => contaEnvio.url ? contaEnvio.email : auth.currentUser.email;
   let entradas = {}; // acessos/{uid}: quando o candidato entrou na página; null se não deu para ler
@@ -160,7 +161,7 @@ if (!firebaseConfig.apiKey) {
       getDocs(collection(db, 'acessos')).catch(x => { console.error(x); return null; })]);
     entradas = e && Object.fromEntries(e.docs.map(d => [d.id, d.data()]));
     const contas = Object.fromEntries(k.docs.map(d => [d.id, d.data()]));
-    contaDrive = contas._drive || {}; contaEnvio = contas._envio || {};
+    contaDrive = contas._drive || {}; outrasDrive = contas._drives || {}; contaEnvio = contas._envio || {};
     candidatos = r.docs.map(d => {
       const c = d.data(), a = contas[c.email] || {};
       const conta = a.uid === d.id;
@@ -336,9 +337,14 @@ if (!firebaseConfig.apiKey) {
       // aparece só uma pergunta discreta, e a saída para fora da página surge se a pessoa clicar nela.
       let atual = tocam[0], titulo = '';
       const abrirPlayer = () => caixa.replaceChildren(...quadro(atual, titulo));
-      const saida = el('div', { className: 'saida', hidden: true }, el('p', { className: 'soft', textContent: 'Tente carregar de novo. Se ainda assim não abrir, veja o vídeo fora desta página.' }),
-        el('div', { className: 'acts' }, botao('Carregar de novo', '', abrirPlayer), botao('Abrir fora da página', 'alt', () => window.open(player(atual), '_blank', 'noopener,noreferrer'))));
-      const pergunta = botao('O vídeo não abriu?', 'txt', () => { pergunta.hidden = true; saida.hidden = false; });
+      // Vídeos em "sofaqui" estão em uma conta que não deve aparecer: fora desta página o Google mostra o nome do dono.
+      const texto = el('p', { className: 'soft' }), fora = botao('Abrir fora da página', 'alt', () => window.open(player(atual), '_blank', 'noopener,noreferrer'));
+      const saida = el('div', { className: 'saida', hidden: true }, texto, el('div', { className: 'acts' }, botao('Carregar de novo', '', abrirPlayer), fora));
+      const pergunta = botao('O vídeo não abriu?', 'txt', () => {
+        fora.hidden = (c.sofaqui || []).includes(atual);
+        texto.textContent = 'Tente carregar de novo. Se ainda assim não abrir, ' + (fora.hidden ? 'espere alguns minutos e atualize a página.' : 'veja o vídeo fora desta página.');
+        pergunta.hidden = true; saida.hidden = false;
+      });
       const abas = tocam.map((u, i) => {
         const x = el('button', { type: 'button', className: 'alt', textContent: 'Vídeo ' + (i + 1) });
         x.onclick = () => {
@@ -664,7 +670,7 @@ if (!firebaseConfig.apiKey) {
     $('f-estado').textContent = estado(c); $('f-estado').className = 'etapa ' + etapa(c);
     $('b-ver').hidden = !links.length && !c.fichas.length;
     $('c-fixo').hidden = !c.conta;
-    mudou(); desenharVideos(c); desenharFichas(c); desenharAcesso(c); desenharEnvio();
+    mudou(); desenharVideos(c); desenharFichas(c); desenharAcesso(c); desenharContas(); desenharEnvio();
   }
 
   function desenharVideos(c) {
@@ -836,7 +842,7 @@ if (!firebaseConfig.apiKey) {
   };
   $('b-remover').onclick = () => confirmar($('b-remover'), 'Confirmar remoção', () => ocupado($('b-remover'), async () => {
     const c = pessoa();
-    if (fila.some(f => f.envio.pasta === c.pasta)) throw erro('Há vídeo sendo enviado para este candidato. Pare o envio antes de remover.');
+    if (fila.some(f => daPessoa(c, f.envio))) throw erro('Há vídeo sendo enviado para este candidato. Pare o envio antes de remover.');
     await deleteDoc(noCadastro(c));
     await apagarFichas(c.fichas);
     await deleteDoc(doc(db, 'acessos', c.uid)).catch(console.error);
@@ -845,39 +851,74 @@ if (!firebaseConfig.apiKey) {
   }));
 
   /* ---------- envio de vídeo ao Google Drive ---------- */
-  let tokenDoDrive = null, pedirDrive = false, trava = null;
+  let pedirDrive = false, trava = null, destinoNovo = false; // destinoNovo: a pessoa pediu para usar uma conta que ainda não está na lista
+  const tokens = new Map(); // autorização de cada conta do Drive, por chave
   const fila = [], naMao = new Map(); // naMao: arquivos escolhidos nesta visita, para continuar sem escolher de novo
   const tamanho = n => n >= 1e9 ? (n / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
-  const donoDe = envio => candidatos.find(c => c.pasta === envio.pasta);
+  // Cada conta tem a sua pasta para o candidato: "pasta" na primeira conta, "pastas[chave]" nas outras.
+  // O candidato pode ler o próprio cadastro: nele fica só a chave, nunca o e-mail da conta.
+  const daPessoa = (c, envio) => c.pasta === envio.pasta || Object.values(c.pastas || {}).includes(envio.pasta);
+  const donoDe = envio => candidatos.find(c => daPessoa(c, envio));
+  const chavesDrive = () => Object.keys(outrasDrive).filter(k => k !== 'padrao').sort();
+  const contaDe = k => k ? outrasDrive[k] || {} : contaDrive;
+  const escolhida = () => outrasDrive[outrasDrive.padrao] ? outrasDrive.padrao : '';
+  const pastaNa = (c, k) => k ? (c.pastas || {})[k] : c.pasta;
+  const guardarDrives = dados => setDoc(doc(db, 'contas', '_drives'), dados, { merge: true });
 
+  async function escolherConta(k) { destinoNovo = false; if (k !== escolhida()) { outrasDrive.padrao = k; desenharContas(); await guardarDrives({ padrao: k }); } desenharContas(); }
+  function desenharContas() {
+    const agora = destinoNovo ? null : escolhida(), focado = $('v-contas').contains(document.activeElement);
+    $('v-conta').hidden = !contaDrive.email;
+    const opcao = (texto, k, acao) => { const x = botao(texto, 'filtro', acao); x.setAttribute('aria-pressed', k === agora || (k === null && destinoNovo)); return x; };
+    $('v-contas').replaceChildren(...['', ...chavesDrive()].map(k => opcao(contaDe(k).email || '', k, () => escolherConta(k).catch(falha))),
+      opcao('Outra conta', null, () => { destinoNovo = true; desenharContas(); }));
+    if (focado) $('v-contas').querySelector('[aria-pressed=true]')?.focus();
+    $('v-conta-nota').textContent = destinoNovo ? 'Você escolhe a conta na janela do Google, quando enviar o vídeo.' : 'Os próximos envios também vão para esta conta. O candidato não vê esta escolha.';
+  }
+
+  // Devolve a conta de destino e a autorização dela. Cada conta tem a sua, então uma nunca é usada no lugar da outra.
   async function autorizarDrive() {
-    if (tokenDoDrive && tokenDoDrive.ate > Date.now()) return tokenDoDrive.token;
+    const nova = destinoNovo, k = nova ? null : escolhida(), certa = nova ? {} : contaDe(k), tem = !nova && tokens.get(k);
+    if (tem && tem.ate > Date.now()) return { conta: k, token: tem.token };
     aviso('');
     const r = await autorizar('drive', () => {
       const p = new GoogleAuthProvider();
       p.addScope('https://www.googleapis.com/auth/drive.file');
-      p.setCustomParameters({ prompt: pedirDrive ? 'consent' : 'select_account', ...(contaDrive.email && { login_hint: contaDrive.email }) });
+      p.setCustomParameters({ prompt: pedirDrive ? 'consent' : 'select_account', ...(certa.email && { login_hint: certa.email }) });
       return signInWithPopup(authDrive, p);
     }, true);
     const { email } = r.user, token = GoogleAuthProvider.credentialFromResult(r).accessToken;
     signOut(authDrive).catch(() => {});
-    if (contaDrive.email && contaDrive.email !== email) throw erro('Os vídeos ficam no Google Drive de ' + contaDrive.email + '. Tente de novo e escolha essa conta.');
-    if (!contaDrive.email) {
-      $('cd-email').textContent = email; $('conta-drive').hidden = false; $('cd-sim').focus();
-      const sim = await new Promise(ok => { $('cd-sim').onclick = () => ok(true); $('cd-nao').onclick = () => ok(false); });
-      $('conta-drive').hidden = true;
-      if (!sim) throw erro('Nenhum vídeo foi enviado. Tente de novo e escolha a outra conta.');
-      contaDrive = { email }; await setDoc(doc(db, 'contas', '_drive'), contaDrive);
+    if (certa.email && certa.email !== email) throw erro('Este envio vai para o Google Drive de ' + certa.email + '. Tente de novo e escolha essa conta, ou troque a conta em “Guardar em”.');
+    let conta = k;
+    if (!certa.email) {
+      const ja = contaDrive.email && ['', ...chavesDrive()].find(x => contaDe(x).email === email);
+      if (ja !== undefined && contaDrive.email) conta = ja;
+      else {
+        $('cd-email').textContent = email; $('conta-drive').hidden = false; $('cd-sim').focus();
+        const sim = await new Promise(ok => { $('cd-sim').onclick = () => ok(true); $('cd-nao').onclick = () => ok(false); });
+        $('conta-drive').hidden = true;
+        if (!sim) throw erro('Nenhum vídeo foi enviado. Tente de novo e escolha a outra conta.');
+        if (!contaDrive.email) { conta = ''; contaDrive = { email }; await setDoc(doc(db, 'contas', '_drive'), contaDrive); }
+        else { conta = 'd' + crypto.randomUUID().slice(0, 8); await guardarDrives({ [conta]: { email } }); outrasDrive[conta] = { email }; }
+      }
+      if (nova) await escolherConta(conta);
     }
     pedirDrive = false;
-    tokenDoDrive = { token, ate: Date.now() + 50 * 60000 };
-    return token;
+    tokens.set(conta, { token, ate: Date.now() + 50 * 60000 });
+    return { conta, token };
   }
-  async function pastaDe(c, token) {
-    const raiz = await drive.pasta(token, contaDrive.raiz, 'Concurso UFJ - Vídeos das provas');
-    if (raiz !== contaDrive.raiz) { contaDrive.raiz = raiz; await setDoc(doc(db, 'contas', '_drive'), contaDrive); }
-    const p = await drive.pasta(token, c.pasta, c.nome, raiz);
-    if (p !== c.pasta) { await updateDoc(noCadastro(c), { pasta: p }); c.pasta = p; }
+  async function pastaDe(c, { conta, token }) {
+    const dono = contaDe(conta), raiz = await drive.pasta(token, dono.raiz, 'Concurso UFJ - Vídeos das provas');
+    if (raiz !== dono.raiz) {
+      dono.raiz = raiz;
+      await (conta ? guardarDrives({ [conta]: { raiz } }) : setDoc(doc(db, 'contas', '_drive'), { ...dono }));
+    }
+    const antes = pastaNa(c, conta), p = await drive.pasta(token, antes, c.nome, raiz);
+    if (p !== antes) {
+      await updateDoc(noCadastro(c), conta ? { ['pastas.' + conta]: p } : { pasta: p });
+      if (conta) c.pastas = { ...c.pastas, [conta]: p }; else c.pasta = p;
+    }
     return p;
   }
 
@@ -885,14 +926,15 @@ if (!firebaseConfig.apiKey) {
     const ruim = arquivos.find(f => !f.size || !(f.type.startsWith('video/') || /\.(mp4|mov|m4v|mkv|avi|webm|mts|m2ts|wmv|3gp)$/i.test(f.name)));
     if (ruim) throw erro('“' + ruim.name + '” não parece um vídeo.');
     for (const f of arquivos) {
-      if (fila.some(x => x.envio.pasta === c.pasta && drive.mesmoArquivo(x.envio, f))) throw erro('“' + f.name + '” já está sendo enviado.');
-      let envio = drive.interrompidos().find(e => e.pasta === c.pasta && drive.mesmoArquivo(e, f)), retomando = !!envio;
+      if (fila.some(x => daPessoa(c, x.envio) && drive.mesmoArquivo(x.envio, f))) throw erro('“' + f.name + '” já está sendo enviado.');
+      let envio = drive.interrompidos().find(e => daPessoa(c, e) && drive.mesmoArquivo(e, f)), retomando = !!envio;
+      let para = null;
       if (!envio) try {
-        const token = await autorizarDrive();
+        para = await autorizarDrive();
         aviso('Preparando a pasta no Google Drive…');
-        envio = await drive.abrir(token, f, await pastaDe(c, token));
+        envio = await drive.abrir(para.token, f, await pastaDe(c, para), para.conta);
       } catch (e) {
-        if (e.semToken) tokenDoDrive = null;
+        if (e.semToken) tokens.delete(para ? para.conta : escolhida());
         if (e.pedirDeNovo) pedirDrive = true;
         throw e;
       }
@@ -916,7 +958,8 @@ if (!firebaseConfig.apiKey) {
         await carregar();
         const c = donoDe(f.envio);
         if (!c) throw erro('O vídeo chegou ao Google Drive, mas o cadastro de ' + f.nome + ' não existe mais.');
-        await updateDoc(noCadastro(c), { videos: arrayUnion(drive.link(f.envio.id)) });
+        const link = drive.link(f.envio.id);
+        await updateDoc(noCadastro(c), { videos: arrayUnion(link), ...(f.envio.conta && { sofaqui: arrayUnion(link) }) });
         drive.esquecer(f.envio.id); naMao.delete(f.envio.id);
         aviso('O vídeo de ' + c.nome + ' foi enviado e já está no cadastro. O Google ainda vai prepará-lo, e ele pode demorar um pouco para tocar.');
       } catch (e) { if (e.parado) aviso('Envio parado. Dá para continuar depois, de onde parou.'); else falha(e); }
@@ -947,11 +990,11 @@ if (!firebaseConfig.apiKey) {
     $('envio').hidden = !f; document.body.classList.toggle('enviando', !!f);
     if (f) {
       $('en-titulo').textContent = 'Enviando vídeo de ' + f.nome;
-      $('en-fila').textContent = 'Deixe esta aba aberta. Pode usar o painel enquanto isso.' + (fila.length > 1 ? ' Na fila: mais ' + (fila.length - 1) + '.' : '');
+      $('en-fila').textContent = (contaDe(f.envio.conta || '').email ? 'Vai para o Google Drive de ' + contaDe(f.envio.conta || '').email + '. ' : '') + 'Deixe esta aba aberta. Pode usar o painel enquanto isso.' + (fila.length > 1 ? ' Na fila: mais ' + (fila.length - 1) + '.' : '');
       barraDoEnvio();
     }
     const c = pessoa(); if (!c) return;
-    const parados = c.pasta ? drive.interrompidos().filter(e => e.pasta === c.pasta && !fila.some(x => x.envio.id === e.id)) : [];
+    const parados = drive.interrompidos().filter(e => daPessoa(c, e) && !fila.some(x => x.envio.id === e.id));
     $('v-parados').replaceChildren(...parados.map(e => el('li', {},
       el('div', {}, el('b', { textContent: 'Envio parado em ' + Math.floor(e.feito / e.tamanho * 100) + '%' }), el('p', { className: 'soft', textContent: e.nome + ', ' + tamanho(e.tamanho) })),
       el('div', { className: 'acts' },
@@ -1060,7 +1103,7 @@ if (!firebaseConfig.apiKey) {
   };
 
   onAuthStateChanged(auth, async user => {
-    candidatos = []; gmail = aberto = tokenDoDrive = null; filtro = filtroGeral = 'todos'; contaDrive = {}; contaEnvio = {};
+    candidatos = []; gmail = aberto = null; filtro = filtroGeral = 'todos'; contaDrive = {}; outrasDrive = {}; destinoNovo = false; tokens.clear(); contaEnvio = {};
     $('lista').replaceChildren(); $('g-linhas').replaceChildren(); zerarResumo(); acompanhar(false); limpar(); fecharPessoa(); $('td-texto').textContent = ''; $('td-nomes').replaceChildren(); marcados.clear(); aEnviar = [];
     $('senha').value = $('l-texto').value = $('busca').value = ''; $('f-novo').reset(); paineis();
     if (!user) { history.replaceState(null, '', location.pathname); return tela('login'); }

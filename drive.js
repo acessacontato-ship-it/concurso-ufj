@@ -42,14 +42,15 @@ const esquecer = id => gravar(interrompidos().filter(e => e.id !== id));
 const anotar = e => gravar([...interrompidos().filter(x => x.id !== e.id), e]);
 const mesmoArquivo = (e, f) => e.nome === f.name && e.tamanho === f.size && e.modificado === f.lastModified;
 
-// Cria o arquivo vazio na pasta do candidato, libera só ele por link e abre o endereço de envio.
-async function abrir(token, arquivo, idPasta) {
+// Cria o arquivo vazio na pasta do candidato, sem download para quem só assiste, libera só ele por link e abre o endereço de envio.
+async function abrir(token, arquivo, idPasta, conta) {
   const tipo = arquivo.type || 'video/mp4';
-  const { id } = await (await pedir(token, API + '?fields=id', 'POST', { name: arquivo.name, mimeType: tipo, parents: [idPasta] })).json();
-  await pedir(token, API + '/' + id + '/permissions?fields=id', 'POST', { type: 'anyone', role: 'reader', allowFileDiscovery: false });
+  const { id } = await (await pedir(token, API + '?fields=id', 'POST', { name: arquivo.name, mimeType: tipo, parents: [idPasta], copyRequiresWriterPermission: true })).json();
+  try { await pedir(token, API + '/' + id + '/permissions?fields=id', 'POST', { type: 'anyone', role: 'reader', allowFileDiscovery: false }); }
+  catch (e) { throw e.status === 403 ? falhou('Esta conta do Google não deixou liberar o vídeo por link, e o candidato não conseguiria assistir. Nada foi enviado. Use a outra conta.') : e; }
   const r = await pedir(token, ENVIO + '/' + id + '?uploadType=resumable&fields=id', 'PATCH', { mimeType: tipo },
     { 'X-Upload-Content-Type': tipo, 'X-Upload-Content-Length': arquivo.size });
-  const envio = { id, pasta: idPasta, url: r.headers.get('Location'), nome: arquivo.name, tamanho: arquivo.size, modificado: arquivo.lastModified, feito: 0, quando: Date.now() };
+  const envio = { id, conta, pasta: idPasta, url: r.headers.get('Location'), nome: arquivo.name, tamanho: arquivo.size, modificado: arquivo.lastModified, feito: 0, quando: Date.now() };
   if (!envio.url) throw falhou('O Google Drive não abriu o envio. Tente de novo.');
   anotar(envio);
   return envio;

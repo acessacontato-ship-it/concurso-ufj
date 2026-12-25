@@ -227,6 +227,7 @@ transform:translate(calc((var(--c)*20 + 10)*1cqw + var(--x)),var(--y));transitio
 .solta{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:16px;padding:20px;border-radius:18px;border:1.5px dashed #a9b7cd;transition:background .2s,border-color .2s}
 .solta p{flex:1 1 230px;font-size:15px;line-height:1.4}
 .sobre .solta{background:#e3effb;border-color:var(--azul)}
+#v-conta{flex:1 0 100%;padding-top:14px;border-top:1px solid var(--linha)}#v-conta b{font-weight:600;font-size:15px}#v-contas{margin:6px 0}#v-contas button{overflow-wrap:anywhere;text-align:left}#v-contas .filtro::before{content:none}#v-contas [aria-pressed=false]{box-shadow:inset 0 0 0 1px var(--linha)}
 #f-link,#f-ficha{margin-top:18px;gap:8px}
 .junto{display:flex;gap:8px;align-items:start}.junto textarea{resize:none;min-height:48px;height:48px;border-radius:14px}.junto button{min-height:48px;flex:none}
 #acesso{display:grid;gap:14px}
@@ -660,6 +661,7 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <div class="solta">
 <button id="v-enviar" type="button">Enviar vídeo</button>
 <p class="soft">Escolha o arquivo no computador ou solte aqui. Ele vai para a pasta deste candidato no Google Drive.</p>
+<div id="v-conta" role="group" aria-labelledby="v-conta-t" hidden><b id="v-conta-t">Guardar em</b><div class="filtros" id="v-contas"></div><p class="soft" id="v-conta-nota" role="status"></p></div>
 <input id="v-arquivo" type="file" accept="video/*,.mkv,.mts,.m2ts" multiple hidden>
 </div>
 <form id="f-link">
@@ -707,7 +709,7 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <div id="conta-drive" role="alertdialog" aria-labelledby="cd-titulo" hidden>
 <h2 id="cd-titulo">Guardar os vídeos neste Google Drive?</h2>
 <p><b id="cd-email"></b></p>
-<p class="soft">Os próximos envios vão sempre para esta conta.</p>
+<p class="soft">Os próximos envios vão para esta conta, até você escolher outra.</p>
 <div class="acts"><button id="cd-sim" type="button">Usar esta conta</button><button class="alt" id="cd-nao" type="button">Cancelar</button></div>
 </div>
 <div id="espera" role="alertdialog" aria-labelledby="e-titulo" hidden>
@@ -832,6 +834,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   new MutationObserver(() => { primeira = !livre; mirar(); abrir(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
-<script type="module" src="app.js?v=22"></script>
+<script type="module" src="app.js?v=23"></script>
 </body>
 </html>
