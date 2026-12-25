@@ -171,25 +171,27 @@ body:has(#aviso:not([hidden])) #t-admin #marcar{top:76px}
 #marcar label{display:flex;align-items:center;gap:20px;flex:1 1 auto;min-height:44px;font-weight:500;font-size:16px;cursor:pointer}
 #td-nomes{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:6px;max-height:280px;overflow:auto}#td-nomes b{font-weight:600}
 
-/* resumo: a faixa se abre, os pontos andam até a etapa de cada candidato */
-body:has(#a-geral:not([hidden])):has(#t-admin:not([hidden])) .fundo svg{opacity:.62}
-.resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
-#t-admin .resumo .vidro{--branco:.52}
-#r-caminho{grid-column:1/-1;padding-bottom:20px;--lado:clamp(22px,3vw,32px)}
-#r-titulo{font-size:clamp(26px,3vw,36px);line-height:1.1;letter-spacing:-.03em;font-weight:600}
-#r-texto{margin-top:6px}
-#r-etapas{list-style:none;margin:26px calc(-1*var(--lado)) 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center}
-#r-etapas b{display:block;font-size:clamp(26px,3.4vw,42px);line-height:1;letter-spacing:-.035em;font-weight:600;font-variant-numeric:tabular-nums}
-#r-etapas span{display:block;margin-top:6px;font-size:15px;color:var(--soft)}
-.rio{position:relative;height:180px;margin:6px calc(-1*var(--lado)) 4px;container-type:inline-size;overflow:clip}
-.rio svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#r-faixas path{opacity:.3;transform-origin:50% 50%;transition:d 1.3s var(--calma)}
-#r-faixas path:nth-child(2){opacity:.34;transform:scaleY(.8)}#r-faixas path:nth-child(3){opacity:.4;transform:scaleY(.58)}
-#r-pontos i{position:absolute;left:0;top:50%;width:11px;height:11px;margin:-5.5px;border-radius:50%;background:var(--p,#6c7f9e);box-shadow:0 0 0 2px rgba(255,255,255,.9),0 4px 8px -2px rgba(15,35,71,.4);
-transform:translate(calc((var(--c)*20 + 10)*1cqw + var(--x)),var(--y));transition:transform 1.5s calc(var(--n,0)*32ms) var(--calma),opacity .5s calc(var(--n,0)*32ms),background .6s .5s}
-#r-pontos i.novo{--c:-.5;--x:0px;--y:0px;opacity:0}
-#r-pontos [data-s=espera]{--p:#c98500}#r-pontos [data-s=entrou]{--p:#2f8a4c}
-.r-nota{font-size:14.5px;text-align:center}
+/* resumo: vidro translúcido sobre um degradê macio nas cores da UFJ; os números são o assunto */
+body:has(#a-geral:not([hidden])):has(#t-admin:not([hidden])) .fundo svg{opacity:0}
+.resumo{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.aura{position:absolute;inset:-90px max(-120px,(1120px - 100vw)/2) -40px;z-index:-1;overflow:clip;pointer-events:none;-webkit-mask:radial-gradient(closest-side,#000 62%,transparent);mask:radial-gradient(closest-side,#000 62%,transparent)}
+.aura i{position:absolute;border-radius:50%}
+.aura i:nth-child(1){left:-4%;top:-12%;width:66%;height:112%;background:radial-gradient(closest-side,rgba(74,146,214,.62),rgba(74,146,214,0))}
+.aura i:nth-child(2){right:-6%;top:-22%;width:50%;height:88%;background:radial-gradient(closest-side,rgba(251,200,92,.62),rgba(250,196,84,0))}
+.aura i:nth-child(3){right:2%;bottom:-30%;width:62%;height:92%;background:radial-gradient(closest-side,rgba(86,184,138,.56),rgba(86,178,128,0))}
+#t-admin .resumo .vidro{--desfoque:blur(26px) saturate(1.3)}
+.resumo .vidro::before{background:linear-gradient(150deg,rgba(255,255,255,.66),rgba(255,255,255,.3) 58%,rgba(255,255,255,.44));box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),inset 0 1.5px 0 #fff,0 30px 54px -34px rgba(23,66,135,.42)}
+#t-admin .r-cartao{display:grid;align-content:space-between;padding:24px 26px 22px}
+#t-admin #r-entrou{grid-column:1/-1;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);padding:32px 36px}
+.r-ultimas .r-lista{margin-top:16px}.r-ultimas .r-lista li{border-color:rgba(23,66,135,.16)}.r-ultimas .r-lista .soft{color:#3a4a66}
+#t-admin .r-cartao h2{margin:0;font-size:17px;letter-spacing:-.005em;color:#2b3d5c}
+.r-numero{display:flex;align-items:baseline;gap:.5ch;margin:6px 0 14px;font-variant-numeric:tabular-nums}
+.r-numero b{font-size:clamp(68px,8vw,104px);line-height:1.06;letter-spacing:-.06em;font-weight:600;padding-right:.06em;color:transparent;background:linear-gradient(168deg,rgba(15,50,112,.92) 16%,rgba(31,120,193,.84) 60%,rgba(47,148,92,.8));-webkit-background-clip:text;background-clip:text}
+#r-entrou .r-numero b{font-size:clamp(116px,18vw,236px);line-height:.98}
+.r-de{font-size:19px;color:#3a4a66}#r-entrou .r-de{font-size:clamp(22px,2.600vw,32px);font-weight:500;letter-spacing:-.02em}
+.r-barra{height:6px;border-radius:6px;background:rgba(23,66,135,.13);overflow:hidden}#r-entrou .r-barra{height:10px;border-radius:10px}
+.r-barra i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#1f5fae,#2f8fc4 50%,#3a9a5c);transform:translateX(calc((var(--parte,0) - 1)*100%));transition:transform 1.4s .15s var(--calma)}
+.r-nota{margin-top:12px;font-size:15.5px;color:#3a4a66}#r-entrou .r-nota{font-size:17px}
 .r-lista{list-style:none;margin:0;padding:0}
 .r-lista li{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--linha)}
 .r-lista li:first-child{border-top:0;padding-top:0}.r-lista li:last-child{padding-bottom:0}
@@ -250,8 +252,8 @@ transform:translate(calc((var(--c)*20 + 10)*1cqw + var(--x)),var(--y));transitio
 .v-linha{grid-template-columns:34px minmax(0,1fr)}.v-linha .acts{grid-column:1/-1}.v-linha .acts>*{padding:0 12px}
 .filtros{gap:4px 2px}.filtro{padding:0 11px}
 #t-admin .colunas .vidro{padding:20px}
-.resumo{grid-template-columns:minmax(0,1fr)}
-#t-admin .resumo .vidro{padding:22px 18px 18px}#r-caminho{--lado:18px}#r-etapas span{font-size:13.5px}
+#t-admin .resumo .vidro,#t-admin .r-cartao{grid-column:1/-1;padding:22px 20px 20px}.aura{inset:-60px -18px -30px}
+#t-admin #r-entrou{grid-template-columns:minmax(0,1fr);padding:24px 22px}.r-ultimas li:nth-child(n+4){display:none}#t-admin .r-cartao:not(#r-entrou){grid-template-columns:minmax(0,1fr) auto;align-items:center}.r-cartao:not(#r-entrou) .r-numero{grid-row:1/3;grid-column:2;margin:0}.r-cartao:not(#r-entrou) .r-numero b{font-size:64px}.r-cartao:not(#r-entrou) .r-nota{margin-top:2px}.r-cartao:not(#r-entrou) .r-barra{grid-column:1/-1;grid-row:3;margin-top:12px}
 #geral thead{display:none}#geral,#geral tbody{display:block}
 #geral tr{display:grid;gap:6px;padding:16px 18px;border-top:1px solid var(--linha)}
 #geral tbody th,#geral td{padding:0!important;border:0}
@@ -289,7 +291,7 @@ transform:translate(calc((var(--c)*20 + 10)*1cqw + var(--x)),var(--y));transitio
 /* movimento: só transform e opacity. Entra em sequência e descansa; sem animação, tudo já está no lugar */
 .passos svg *{transform-box:view-box}
 .aba{transform-origin:16px 9.4px}.arco{transform-origin:21.5px 14px}
-@media(prefers-reduced-motion:reduce){#r-faixas path,#r-pontos i{transition:none}}
+@media(prefers-reduced-motion:reduce){.r-barra i{transition:none}}
 @media(prefers-reduced-motion:no-preference){
 .fundo{animation:aparece 1.4s ease-out backwards}
 .logo{animation:aparece .7s ease-out backwards}
@@ -320,21 +322,17 @@ main:has(#aviso.erro:not([hidden])) #f-login{animation:nega .45s ease-in-out}
 #t-candidato h1{animation:sobe .8s .05s var(--calma) backwards}
 #palco,#meus li,#vazio,#fichas{animation:sobe .9s .16s var(--calma) backwards}
 #t-admin{animation:aparece .5s ease-out backwards}
-#a-geral .resumo>*{animation:sobe .8s var(--calma) backwards}#a-geral .resumo>:nth-child(2){animation-delay:.12s}#a-geral .resumo>:nth-child(3){animation-delay:.2s}
+#a-geral .resumo>*{animation:sobe .8s calc(var(--o,0)*70ms) var(--calma) backwards}#a-geral .aura{animation-name:aparece}#r-video{--o:1}#r-email{--o:2}#r-enviado{--o:3}
 }
 /* ondas em movimento só onde há mouse; no celular ficam paradas, para a página ser leve */
 @media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
 .f1{animation:onda1 30s ease-in-out infinite alternate}
 .f2{animation:onda2 36s ease-in-out infinite alternate}
 .f3{animation:onda3 33s ease-in-out infinite alternate}
-#r-faixas path:nth-child(1){animation:mare 7s ease-in-out infinite alternate}#r-faixas path:nth-child(2){animation:mare2 9s ease-in-out infinite alternate}#r-faixas path:nth-child(3){animation:mare3 11s ease-in-out infinite alternate}
-#r-pontos i{animation:boia 4.5s ease-in-out infinite alternate}#r-pontos i:nth-child(3n){animation-duration:5.6s}#r-pontos i:nth-child(3n+1){animation-duration:6.7s}
+.aura i{animation:aura 16s ease-in-out infinite alternate}.aura i:nth-child(2){animation-duration:21s;animation-direction:alternate-reverse}.aura i:nth-child(3){animation-duration:26s}
 body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 }
-@keyframes mare{to{transform:translateY(4px) scaleY(.94)}}
-@keyframes mare2{from{transform:translateY(-5px) scaleY(.8)}to{transform:translateY(6px) scaleY(.86)}}
-@keyframes mare3{from{transform:translateY(6px) scaleY(.58)}to{transform:translateY(-6px) scaleY(.66)}}
-@keyframes boia{from{translate:0 -1.5px}to{translate:0 2px}}
+@keyframes aura{from{transform:translate3d(-5%,-4%,0)}to{transform:translate3d(7%,6%,0) scale(1.08)}}
 @keyframes aparece{from{opacity:0}}
 @keyframes sobe{from{opacity:0;transform:translateY(16px)}}
 @keyframes chega{from{opacity:0;transform:translateY(26px) scale(.985)}}
@@ -624,17 +622,13 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
 <div class="acts"><button class="alt" id="g-atualizar" type="button">Atualizar</button></div>
 </div>
 <div class="resumo">
-<div class="vidro" id="r-caminho">
-<div class="r-cabeca" role="status"><p id="r-titulo"></p><p class="soft" id="r-texto"></p></div>
-<ol id="r-etapas"></ol>
-<div class="rio" aria-hidden="true">
-<svg viewBox="0 0 1000 180" preserveAspectRatio="none"><defs><linearGradient id="r-cor" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop stop-color="#7fb0dd"/><stop offset=".46" stop-color="#9cc3e4"/><stop offset=".7" stop-color="#f7c95c"/><stop offset=".92" stop-color="#5fae78"/></linearGradient></defs><g id="r-faixas" fill="url(#r-cor)"><path/><path/><path/></g></svg>
-<div id="r-pontos"></div>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="vidro r-cartao" id="r-entrou"><div><h2>Já entraram na página</h2><p class="r-numero"><b>0</b> <span class="r-de"></span></p><div class="r-barra" aria-hidden="true"><i></i></div><p class="r-nota"></p></div>
+<div class="r-ultimas"><h2>Entraram por último</h2><ul class="r-lista" id="r-ultimas"></ul></div>
 </div>
-<p class="soft r-nota">Cada ponto é um candidato, na etapa em que está.</p>
-</div>
-<div class="vidro"><h2>Entraram por último</h2><ul class="r-lista" id="r-ultimas"></ul></div>
-<div class="vidro"><h2>Enviados por último</h2><ul class="r-lista" id="r-envios"></ul></div>
+<div class="vidro r-cartao" id="r-video"><h2>Com vídeo</h2><p class="r-numero"><b>0</b> <span class="r-de"></span></p><div class="r-barra" aria-hidden="true"><i></i></div><p class="r-nota"></p></div>
+<div class="vidro r-cartao" id="r-email"><h2>Com e-mail</h2><p class="r-numero"><b>0</b> <span class="r-de"></span></p><div class="r-barra" aria-hidden="true"><i></i></div><p class="r-nota"></p></div>
+<div class="vidro r-cartao" id="r-enviado"><h2>Acesso enviado</h2><p class="r-numero"><b>0</b> <span class="r-de"></span></p><div class="r-barra" aria-hidden="true"><i></i></div><p class="r-nota"></p></div>
 </div>
 <div class="vidro quadro">
 <div class="etapas" id="g-barra" aria-hidden="true"></div>
@@ -834,6 +828,6 @@ body:has(#t-admin:not([hidden])) .fundo svg{animation-play-state:paused}
   new MutationObserver(() => { primeira = !livre; mirar(); abrir(); }).observe(login, { attributes: true, attributeFilter: ['hidden'] });
 })();
 </script>
-<script type="module" src="app.js?v=24"></script>
+<script type="module" src="app.js?v=25"></script>
 </body>
 </html>
